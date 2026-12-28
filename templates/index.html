@@ -10,7 +10,6 @@
         <p id="logo-text">An exploration of art, artists and the stories that make creativity timeless.</p>
         <div id="hero-buttons">
           <a id="explore-artists" class="hero-button" href="#artists">Explore Artists</a>
-          <a id="discover-artworks" class="hero-button" href="#artworks">Discover Artworks</a>
         </div>
       </div>
       <div id="tagline">
@@ -19,63 +18,131 @@
       </div>
     </section>
 
-    <!-- Placeholder text and pictures: replace with real artists and artworks -->
     <section id="artists">
-      <h2 id="artists-title">Artists</h2>
+      <h2 id="artists-title">Top Artists all over the world</h2>
       <ul id="artists-list">
         <li id="artist-1">
-          <h3>Artist name</h3>
-          <p>What they make, and the story behind it.</p>
+          <div class="artist-person">
+            <img class="artist-photo" src="{{ url_for('static', filename='images/artists/leonardo.jpg') }}" width="280" height="360" alt="Portrait of Leonardo da Vinci" loading="lazy">
+            <h3>Leonardo da Vinci <span class="artist-country">Italy</span></h3>
+          </div>
+          <div>
+            <p><strong>What they made:</strong> <em>Mona Lisa</em>, a portrait begun around 1503 and now in the Louvre, Paris.</p>
+            <p><strong>Why:</strong> It is thought to be a portrait of Lisa del Giocondo ordered by her husband, a Florentine silk merchant, perhaps to mark a new home and the birth of a son. Leonardo never handed it over.</p>
+          </div>
         </li>
         <li id="artist-2">
-          <h3>Artist name</h3>
-          <p>What they make, and the story behind it.</p>
+          <div class="artist-person">
+            <img class="artist-photo" src="{{ url_for('static', filename='images/artists/michelangelo.jpg') }}" width="280" height="360" alt="Portrait of Michelangelo" loading="lazy">
+            <h3>Michelangelo <span class="artist-country">Italy</span></h3>
+          </div>
+          <div>
+            <p><strong>What they made:</strong> The Sistine Chapel ceiling in Rome, painted between 1508 and 1512.</p>
+            <p><strong>Why:</strong> Pope Julius II wanted the damaged ceiling renewed. Michelangelo saw himself as a sculptor and resisted the job at first.</p>
+          </div>
         </li>
         <li id="artist-3">
-          <h3>Artist name</h3>
-          <p>What they make, and the story behind it.</p>
+          <div class="artist-person">
+            <img class="artist-photo" src="{{ url_for('static', filename='images/artists/rembrandt.jpg') }}" width="280" height="360" alt="Portrait of Rembrandt" loading="lazy">
+            <h3>Rembrandt <span class="artist-country">Netherlands</span></h3>
+          </div>
+          <div>
+            <p><strong>What they made:</strong> <em>The Night Watch</em>, 1642, now in the Rijksmuseum, Amsterdam.</p>
+            <p><strong>Why:</strong> It was a group portrait of an Amsterdam civic guard company, made for their hall. Rembrandt showed the men in action instead of simply posing.</p>
+          </div>
         </li>
         <li id="artist-4">
-          <h3>Artist name</h3>
-          <p>What they make, and the story behind it.</p>
+          <div class="artist-person">
+            <img class="artist-photo" src="{{ url_for('static', filename='images/artists/hokusai.jpg') }}" width="280" height="360" alt="Portrait of Katsushika Hokusai" loading="lazy">
+            <h3>Katsushika Hokusai <span class="artist-country">Japan</span></h3>
+          </div>
+          <div>
+            <p><strong>What they made:</strong> <em>The Great Wave</em>, a woodblock print from around 1831.</p>
+            <p><strong>Why:</strong> It belongs to <em>Thirty-Six Views of Mount Fuji</em>, a series about Japan’s most sacred mountain. The publisher promoted it for its new, vivid Prussian blue.</p>
+          </div>
+        </li>
+        <li id="artist-5">
+          <div class="artist-person">
+            <img class="artist-photo" src="{{ url_for('static', filename='images/artists/monet.jpg') }}" width="280" height="360" alt="Portrait of Claude Monet" loading="lazy">
+            <h3>Claude Monet <span class="artist-country">France</span></h3>
+          </div>
+          <div>
+            <p><strong>What they made:</strong> The <em>Water Lilies</em> panels, shown in the Musée de l’Orangerie, Paris, since 1927.</p>
+            <p><strong>Why:</strong> He offered paintings to France the day after the 1918 Armistice, as a monument to peace. They show the water garden at his home.</p>
+          </div>
+        </li>
+        <li id="artist-6">
+          <div class="artist-person">
+            <img class="artist-photo" src="{{ url_for('static', filename='images/artists/ravi-varma.jpg') }}" width="280" height="360" alt="Portrait of Raja Ravi Varma" loading="lazy">
+            <h3>Raja Ravi Varma <span class="artist-country">India</span></h3>
+          </div>
+          <div>
+            <p><strong>What they made:</strong> Paintings of Hindu gods and epic stories such as Shakuntala, also sold as colour prints.</p>
+            <p><strong>Why:</strong> His press made affordable prints, so sacred images could reach ordinary homes at a time when caste kept many people out of temples.</p>
+          </div>
+        </li>
+        <li id="artist-7">
+          <div class="artist-person">
+            <img class="artist-photo" src="{{ url_for('static', filename='images/artists/van-gogh.jpg') }}" width="280" height="360" alt="Portrait of Vincent van Gogh" loading="lazy">
+            <h3>Vincent van Gogh <span class="artist-country">Netherlands</span></h3>
+          </div>
+          <div>
+            <p><strong>What they made:</strong> <em>The Starry Night</em>, 1889, now in the Museum of Modern Art, New York.</p>
+            <p><strong>Why:</strong> It was inspired by the view from his window at the asylum in Saint-Rémy, where he had gone for relief from mental illness. He added the village from imagination.</p>
+          </div>
+        </li>
+        <li id="artist-8">
+          <div class="artist-person">
+            <img class="artist-photo" src="{{ url_for('static', filename='images/artists/munch.jpg') }}" width="280" height="360" alt="Portrait of Edvard Munch" loading="lazy">
+            <h3>Edvard Munch <span class="artist-country">Norway</span></h3>
+          </div>
+          <div>
+            <p><strong>What they made:</strong> <em>The Scream</em>, 1893, one of several versions he made.</p>
+            <p><strong>Why:</strong> He recalled walking at sunset, seeing the clouds turn blood red and sensing a scream passing through nature. He used art to explain life to himself.</p>
+          </div>
+        </li>
+        <li id="artist-9">
+          <div class="artist-person">
+            <img class="artist-photo" src="{{ url_for('static', filename='images/artists/picasso.jpg') }}" width="280" height="360" alt="Portrait of Pablo Picasso" loading="lazy">
+            <h3>Pablo Picasso <span class="artist-country">Spain</span></h3>
+          </div>
+          <div>
+            <p><strong>What they made:</strong> <em>Guernica</em>, 1937, now in the Museo Reina Sofía, Madrid.</p>
+            <p><strong>Why:</strong> Spain’s Republican government asked him for a large work for the Paris exposition. He answered the bombing of the town of Guernica during the Spanish Civil War.</p>
+          </div>
+        </li>
+        <li id="artist-10">
+          <div class="artist-person">
+            <img class="artist-photo" src="{{ url_for('static', filename='images/artists/kahlo.jpg') }}" width="280" height="360" alt="Portrait of Frida Kahlo" loading="lazy">
+            <h3>Frida Kahlo <span class="artist-country">Mexico</span></h3>
+          </div>
+          <div>
+            <p><strong>What they made:</strong> <em>The Two Fridas</em>, a double self-portrait from 1939.</p>
+            <p><strong>Why:</strong> She painted it in the year she divorced Diego Rivera. It is often read as the Frida he loved beside the one he did not, and as a picture of her mixed heritage.</p>
+          </div>
+        </li>
+        <li id="artist-11">
+          <div class="artist-person">
+            <img class="artist-photo" src="{{ url_for('static', filename='images/artists/kusama.jpg') }}" width="280" height="360" alt="Portrait of Yayoi Kusama" loading="lazy">
+            <h3>Yayoi Kusama <span class="artist-country">Japan</span></h3>
+          </div>
+          <div>
+            <p><strong>What they made:</strong> Polka-dot art and the <em>Infinity Mirror Rooms</em>, the first of them in 1965.</p>
+            <p><strong>Why:</strong> Her dots grew from hallucinations she had as a child. The mirrors place visitors inside the endless pattern.</p>
+          </div>
+        </li>
+        <li id="artist-12">
+          <div class="artist-person">
+            <img class="artist-photo" src="{{ url_for('static', filename='images/artists/anatsui.jpg') }}" width="280" height="360" alt="Portrait of El Anatsui" loading="lazy">
+            <h3>El Anatsui <span class="artist-country">Ghana</span></h3>
+          </div>
+          <div>
+            <p><strong>What they made:</strong> Huge, cloth-like hangings made from discarded liquor bottle caps.</p>
+            <p><strong>Why:</strong> Europeans traded alcohol for goods in Africa, and it became part of the slave trade. The caps recall that history and give waste a new life.</p>
+          </div>
         </li>
       </ul>
-    </section>
-
-    <section id="artworks">
-      <h2 id="artworks-title">Artworks</h2>
-      <ul id="artworks-list">
-        <li id="artwork-1">
-          <div class="frame"><img src="{{ url_for('static', filename='images/hero.png') }}" alt="Curly-haired musician smoking beside a microphone" loading="lazy"></div>
-          <h3>Artwork title</h3>
-          <p>Artist name</p>
-        </li>
-        <li id="artwork-2">
-          <div class="frame"><img src="{{ url_for('static', filename='images/art-2.svg') }}" alt="Guitar strings over a sound hole" loading="lazy"></div>
-          <h3>Artwork title</h3>
-          <p>Artist name</p>
-        </li>
-        <li id="artwork-3">
-          <div class="frame"><img src="{{ url_for('static', filename='images/art-3.svg') }}" alt="Lines of rising smoke" loading="lazy"></div>
-          <h3>Artwork title</h3>
-          <p>Artist name</p>
-        </li>
-        <li id="artwork-4">
-          <div class="frame"><img src="{{ url_for('static', filename='images/art-4.svg') }}" alt="Window light on a yellow wall" loading="lazy"></div>
-          <h3>Artwork title</h3>
-          <p>Artist name</p>
-        </li>
-        <li id="artwork-5">
-          <div class="frame"><img src="{{ url_for('static', filename='images/art-5.svg') }}" alt="Red sun over green hills" loading="lazy"></div>
-          <h3>Artwork title</h3>
-          <p>Artist name</p>
-        </li>
-        <li id="artwork-6">
-          <div class="frame"><img src="{{ url_for('static', filename='images/art-6.svg') }}" alt="Yellow plant on dark green" loading="lazy"></div>
-          <h3>Artwork title</h3>
-          <p>Artist name</p>
-        </li>
-      </ul>
+      <p id="artists-credits">Portraits from Wikimedia Commons, cropped. Yayoi Kusama: <a href="https://commons.wikimedia.org/wiki/File:Yayoi_Kusama_in_2005.jpg">Muriel Guingand</a>, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>. Edvard Munch: <a href="https://commons.wikimedia.org/wiki/File:Portrait_of_Edvard_Munch_(cropped).png">unknown photographer</a>, <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>. All others: public domain or CC0.</p>
     </section>
 
     <section id="contact">

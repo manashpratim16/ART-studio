@@ -347,23 +347,20 @@ textarea:focus-visible {
   }
 }
 
-/* Artists and artworks */
-#artists,
-#artworks {
+/* Artists */
+#artists {
   max-width: 1240px;
   margin: 0 auto;
   padding: 5rem 1.5rem 2rem;
 }
 
-#artists-title,
-#artworks-title {
+#artists-title {
   margin-bottom: 2rem;
-  font-size: clamp(2.25rem, 5vw, 4rem);
+  font-size: clamp(1.5rem, 2.5vw, 2rem);
   color: var(--tagline);
 }
 
-#artists-list,
-#artworks-list {
+#artists-list {
   margin: 0;
   padding: 0;
   list-style: none;
@@ -372,8 +369,8 @@ textarea:focus-visible {
 #artists-list li {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 0.25rem 2rem;
-  align-items: baseline;
+  gap: 1rem 2rem;
+  align-items: center;
   padding: 1.5rem 0;
   border-top: 1px solid var(--border);
 }
@@ -384,62 +381,58 @@ textarea:focus-visible {
 
 #artists-list h3 {
   margin: 0;
-  font-size: clamp(1.6rem, 3vw, 2.5rem);
+  font-size: clamp(1.25rem, 2vw, 1.5rem);
   font-weight: 400;
 }
 
-#artists-list p,
-#artworks-list p {
+#artists-list p {
   margin: 0;
 }
 
-#artworks-list {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 3rem 2rem;
+#artists-list p + p {
+  margin-top: 0.5rem;
 }
 
-/* A picture frame: dark moulding, pale mount, then the art */
-.frame {
-  margin-bottom: 1rem;
-  padding: 9%;
-  background: #f4efe4;
-  border: 10px solid #2b2019;
-  outline: 1px solid var(--border);
+/* Passport-style portrait to the left of the artist's name */
+.artist-person {
+  display: flex;
+  gap: 1.25rem;
+  align-items: center;
 }
 
-.frame img {
-  display: block;
-  width: 100%;
-  aspect-ratio: 4 / 5;
+.artist-photo {
+  flex: none;
+  width: 6.5rem;
+  height: auto;
+  aspect-ratio: 7 / 9;
   object-fit: cover;
-  object-position: 68% center;
+  background: #fff;
+  border: 4px solid #fff;
 }
 
-#artworks-list h3 {
-  margin: 0;
-  font-size: 1.25rem;
+#artists-credits {
+  margin: 1rem 0 0;
+  font-size: 0.8rem;
+  opacity: 0.75;
 }
 
-@media (max-width: 899px) {
-  #artworks-list {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 2rem 1rem;
-  }
+#artists-credits a {
+  color: inherit;
+}
+
+.artist-country {
+  display: block;
+  font-size: 1rem;
+  opacity: 0.75;
 }
 
 @media (max-width: 600px) {
-  #artists,
-  #artworks {
+  #artists {
     padding-top: 3.5rem;
   }
 
   #artists-list li {
     grid-template-columns: 1fr;
-  }
-
-  .frame {
-    border-width: 6px;
   }
 }
 
