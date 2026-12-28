@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Wonder wall{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+  <header id="site-header">
+    {% if request.endpoint != 'home' %}
+    <a id="header-logo" href="{{ url_for('home') }}">Wonder wall</a>
+    {% endif %}
+    <nav id="main-nav" aria-label="Main">
+      <a id="nav-artists" href="{{ url_for('home') }}#artists">Artists</a>
+      <a id="nav-artworks" href="{{ url_for('home') }}#artworks">Artworks</a>
+      <a id="nav-contact" href="{{ url_for('home') }}#contact">Contact</a>
+      {% if g.user %}
+      <span id="nav-user">Hi, {{ g.user['name'] }}</span>
+      <form id="signout-form" method="post" action="{{ url_for('signout') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button id="nav-signout" type="submit">Sign out</button>
+      </form>
+      {% else %}
+      <a id="nav-signin" href="{{ url_for('signin') }}">Sign in</a>
+      <a id="nav-signup" href="{{ url_for('signup') }}">Sign up</a>
+      {% endif %}
+    </nav>
+  </header>
+
+  <main id="main-content">
+{% block content %}{% endblock %}
+  </main>
+
+  <footer id="site-footer">
+    <p id="footer-text">&copy; Wonder wall</p>
+  </footer>
+
+{% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Sign in | Wonder wall{% endblock %}
+{% block content %}
+    <section id="signin" class="auth">
+      <div class="auth-panel">
+        <h1 id="signin-title">Sign in</h1>
+        {% if error %}<p id="signin-error" class="form-error" role="alert">{{ error }}</p>{% endif %}
+        <form id="signin-form" class="site-form" method="post">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+          <label for="signin-email">Email</label>
+          <input id="signin-email" name="email" type="email" autocomplete="email" maxlength="254" value="{{ email }}" required>
+
+          <label for="signin-password">Password</label>
+          <input id="signin-password" name="password" type="password" autocomplete="current-password" required>
+
+          <button id="signin-submit" class="button" type="submit">Sign in</button>
+        </form>
+        <p>New here? <a href="{{ url_for('signup') }}">Sign up</a></p>
+      </div>
+      <img class="auth-picture" src="{{ url_for('static', filename='images/hero.png') }}" alt="">
+    </section>
+{% endblock %}
