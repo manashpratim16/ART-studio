@@ -5,77 +5,39 @@
         <img id="hero-image" src="{{ url_for('static', filename='images/hero.png') }}" width="1554" height="1012" alt="Illustration of a bearded, curly-haired musician with a guitar, smoking beside a vintage microphone against a yellow wall">
         <canvas id="hero-smoke" width="460" height="500" aria-hidden="true"></canvas>
       </div>
-      <div id="hero-overlay">
-        <h1 id="site-logo">Wonder<br> wall</h1>
+      <div id="hero-brand">
+        <h1 id="site-logo">Vellora</h1>
         <p id="logo-text">An exploration of art, artists and the stories that make creativity timeless.</p>
-        <div id="hero-buttons">
-          <a id="explore-artists" class="hero-button" href="#artists">Explore Artists</a>
-          <a id="discover-artworks" class="hero-button" href="#artworks">Discover Artworks</a>
-        </div>
       </div>
-      <div id="tagline">
-        <h2 id="tagline-title">More Than Just Art – Every Piece Is an Expression of Imagination, Emotion and Creativity, Made to Find a Place in Your World</h2>
-        <p id="tagline-text">Buy your favourite animated frames.</p>
+      <div id="hero-copy">
+        <h2 id="hero-title">More Than Just Art</h2>
+        <p id="hero-subtitle">Every piece is an expression of imagination, emotion and creativity, made to find a place in your world.</p>
+        <a id="hero-cta" href="#artists">Explore Frames</a>
       </div>
     </section>
 
-    <!-- Placeholder text and pictures: replace with real artists and artworks -->
     <section id="artists">
-      <h2 id="artists-title">Artists</h2>
+      <h2 id="artists-title">Masters of Art History</h2>
       <ul id="artists-list">
-        <li id="artist-1">
-          <h3>Artist name</h3>
-          <p>What they make, and the story behind it.</p>
+        {% for artist in artists %}
+        <li id="artist-{{ loop.index }}">
+          <div class="artist-person">
+            <img class="artist-photo" src="{{ url_for('static', filename='images/artists/' ~ artist.slug ~ '.jpg') }}" width="280" height="360" alt="Portrait of {{ artist.name }}" loading="lazy">
+            <div>
+              <h3><a href="{{ url_for('artist_page', slug=artist.slug) }}">{{ artist.name }}</a></h3>
+              <span class="artist-country">{{ artist.country }}</span>
+            </div>
+          </div>
+          <dl class="artist-bio">
+            <dt>What they made</dt>
+            <dd>{{ artist.made|safe }}</dd>
+            <dt>Context</dt>
+            <dd>{{ artist.why|safe }}</dd>
+          </dl>
         </li>
-        <li id="artist-2">
-          <h3>Artist name</h3>
-          <p>What they make, and the story behind it.</p>
-        </li>
-        <li id="artist-3">
-          <h3>Artist name</h3>
-          <p>What they make, and the story behind it.</p>
-        </li>
-        <li id="artist-4">
-          <h3>Artist name</h3>
-          <p>What they make, and the story behind it.</p>
-        </li>
+        {% endfor %}
       </ul>
-    </section>
-
-    <section id="artworks">
-      <h2 id="artworks-title">Artworks</h2>
-      <ul id="artworks-list">
-        <li id="artwork-1">
-          <div class="frame"><img src="{{ url_for('static', filename='images/hero.png') }}" alt="Curly-haired musician smoking beside a microphone" loading="lazy"></div>
-          <h3>Artwork title</h3>
-          <p>Artist name</p>
-        </li>
-        <li id="artwork-2">
-          <div class="frame"><img src="{{ url_for('static', filename='images/art-2.svg') }}" alt="Guitar strings over a sound hole" loading="lazy"></div>
-          <h3>Artwork title</h3>
-          <p>Artist name</p>
-        </li>
-        <li id="artwork-3">
-          <div class="frame"><img src="{{ url_for('static', filename='images/art-3.svg') }}" alt="Lines of rising smoke" loading="lazy"></div>
-          <h3>Artwork title</h3>
-          <p>Artist name</p>
-        </li>
-        <li id="artwork-4">
-          <div class="frame"><img src="{{ url_for('static', filename='images/art-4.svg') }}" alt="Window light on a yellow wall" loading="lazy"></div>
-          <h3>Artwork title</h3>
-          <p>Artist name</p>
-        </li>
-        <li id="artwork-5">
-          <div class="frame"><img src="{{ url_for('static', filename='images/art-5.svg') }}" alt="Red sun over green hills" loading="lazy"></div>
-          <h3>Artwork title</h3>
-          <p>Artist name</p>
-        </li>
-        <li id="artwork-6">
-          <div class="frame"><img src="{{ url_for('static', filename='images/art-6.svg') }}" alt="Yellow plant on dark green" loading="lazy"></div>
-          <h3>Artwork title</h3>
-          <p>Artist name</p>
-        </li>
-      </ul>
+      <p id="artists-credits">Portraits from Wikimedia Commons, cropped. Yayoi Kusama: <a href="https://commons.wikimedia.org/wiki/File:Yayoi_Kusama_in_2005.jpg">Muriel Guingand</a>, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>. Edvard Munch: <a href="https://commons.wikimedia.org/wiki/File:Portrait_of_Edvard_Munch_(cropped).png">unknown photographer</a>, <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>. All others: public domain or CC0.</p>
     </section>
 
     <section id="contact">

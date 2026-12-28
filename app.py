@@ -3,9 +3,11 @@ import secrets
 import sqlite3
 from pathlib import Path
 
-from flask import Flask, g, redirect, render_template, request, session, url_for
+from flask import Flask, abort, g, redirect, render_template, request, session, url_for
 from flask_wtf import CSRFProtect
 from werkzeug.security import check_password_hash, generate_password_hash
+
+from artists import ARTISTS
 
 MIN_PASSWORD_LENGTH = 8
 
@@ -24,7 +26,7 @@ def load_secret_key():
 
 app.config.update(
     SECRET_KEY=load_secret_key(),
-    DATABASE=str(instance / "wonderwall.db"),
+    DATABASE=str(instance / "vellora.db"),
     SESSION_COOKIE_SAMESITE="Lax",
     MAX_CONTENT_LENGTH=64 * 1024,
 )
@@ -106,7 +108,7 @@ def signup():
                     (name, email, generate_password_hash(password)),
                 ).lastrowid
         except sqlite3.IntegrityError:
-            error = "That email already has an account. Sign in instead."
+            error = "That email already has an account. Log in instead."
         else:
             start_session(user_id)
             return redirect(url_for("home"))
@@ -144,7 +146,20 @@ def signout():
 
 @app.route("/")
 def home():
-    return render_template("index.html")
+    return render_template("index.html", artists=ARTISTS)
+
+
+@app.route("/artists/<slug>")
+def artist_page(slug):
+    for i, artist in enumerate(ARTISTS):
+        if artist["slug"] == slug:
+            return render_template(
+                "artist.html",
+                artist=artist,
+                previous=ARTISTS[i - 1],
+                next=ARTISTS[(i + 1) % len(ARTISTS)],
+            )
+    abort(404)
 
 
 if __name__ == "__main__":
