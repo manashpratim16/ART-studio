@@ -72,6 +72,102 @@ textarea:focus-visible {
   text-decoration: underline;
 }
 
+#header-logo {
+  margin-right: auto;
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: var(--tagline);
+  text-decoration: none;
+}
+
+#main-nav {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.25rem 1.5rem;
+}
+
+#nav-user {
+  overflow: hidden;
+  max-width: 12rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--tagline);
+}
+
+#nav-signout {
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+#nav-signout:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 600px) {
+  #main-nav {
+    gap: 0.25rem 1rem;
+  }
+}
+
+/* Sign in and sign up */
+.auth {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-height: 80vh;
+}
+
+.auth-panel {
+  align-self: center;
+  justify-self: center;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 460px;
+  padding: 3rem 1.5rem;
+}
+
+.auth-panel h1 {
+  margin-bottom: 1.5rem;
+  font-size: clamp(2.25rem, 5vw, 3.5rem);
+  color: var(--tagline);
+}
+
+.auth-panel p {
+  margin: 1.5rem 0 0;
+}
+
+.auth-panel a {
+  color: var(--tagline);
+}
+
+.auth-panel .form-error {
+  margin: 0 0 1.25rem;
+  padding: 0.75rem 1rem;
+  background: var(--logo-dark);
+}
+
+.auth-picture {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: cover;
+  object-position: 68% center;
+}
+
+@media (max-width: 899px) {
+  .auth {
+    grid-template-columns: 1fr;
+    min-height: 0;
+  }
+
+  .auth-picture {
+    display: none;
+  }
+}
+
 /* Sections */
 #contact {
   max-width: var(--width);
@@ -251,6 +347,108 @@ textarea:focus-visible {
   }
 }
 
+/* Artists and artworks */
+#artists,
+#artworks {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 5rem 1.5rem 2rem;
+}
+
+#artists-title,
+#artworks-title {
+  margin-bottom: 2rem;
+  font-size: clamp(2.25rem, 5vw, 4rem);
+  color: var(--tagline);
+}
+
+#artists-list,
+#artworks-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#artists-list li {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.25rem 2rem;
+  align-items: baseline;
+  padding: 1.5rem 0;
+  border-top: 1px solid var(--border);
+}
+
+#artists-list li:last-child {
+  border-bottom: 1px solid var(--border);
+}
+
+#artists-list h3 {
+  margin: 0;
+  font-size: clamp(1.6rem, 3vw, 2.5rem);
+  font-weight: 400;
+}
+
+#artists-list p,
+#artworks-list p {
+  margin: 0;
+}
+
+#artworks-list {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 3rem 2rem;
+}
+
+/* A picture frame: dark moulding, pale mount, then the art */
+.frame {
+  margin-bottom: 1rem;
+  padding: 9%;
+  background: #f4efe4;
+  border: 10px solid #2b2019;
+  outline: 1px solid var(--border);
+}
+
+.frame img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  object-position: 68% center;
+}
+
+#artworks-list h3 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+@media (max-width: 899px) {
+  #artworks-list {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 2rem 1rem;
+  }
+}
+
+@media (max-width: 600px) {
+  #artists,
+  #artworks {
+    padding-top: 3.5rem;
+  }
+
+  #artists-list li {
+    grid-template-columns: 1fr;
+  }
+
+  .frame {
+    border-width: 6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
 /* Button and form */
 .button {
   display: inline-block;
@@ -269,14 +467,14 @@ textarea:focus-visible {
   background: #333333;
 }
 
-#contact-form {
+.site-form {
   display: grid;
   gap: 0.4rem;
   max-width: 480px;
 }
 
-#contact-form input,
-#contact-form textarea {
+.site-form input,
+.site-form textarea {
   width: 100%;
   margin-bottom: 0.8rem;
   padding: 0.65rem;
@@ -287,7 +485,7 @@ textarea:focus-visible {
   border-radius: 6px;
 }
 
-#contact-submit {
+.site-form .button {
   justify-self: start;
 }
 

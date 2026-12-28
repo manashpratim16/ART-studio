@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block content %}
+    <section id="hero">
+      <div id="hero-picture">
+        <img id="hero-image" src="{{ url_for('static', filename='images/hero.png') }}" width="1554" height="1012" alt="Illustration of a bearded, curly-haired musician with a guitar, smoking beside a vintage microphone against a yellow wall">
+        <canvas id="hero-smoke" width="460" height="500" aria-hidden="true"></canvas>
+      </div>
+      <div id="hero-overlay">
+        <h1 id="site-logo">Wonder<br> wall</h1>
+        <p id="logo-text">An exploration of art, artists and the stories that make creativity timeless.</p>
+        <div id="hero-buttons">
+          <a id="explore-artists" class="hero-button" href="#artists">Explore Artists</a>
+          <a id="discover-artworks" class="hero-button" href="#artworks">Discover Artworks</a>
+        </div>
+      </div>
+      <div id="tagline">
+        <h2 id="tagline-title">More Than Just Art – Every Piece Is an Expression of Imagination, Emotion and Creativity, Made to Find a Place in Your World</h2>
+        <p id="tagline-text">Buy your favourite animated frames.</p>
+      </div>
+    </section>
+
+    <!-- Placeholder text and pictures: replace with real artists and artworks -->
+    <section id="artists">
+      <h2 id="artists-title">Artists</h2>
+      <ul id="artists-list">
+        <li id="artist-1">
+          <h3>Artist name</h3>
+          <p>What they make, and the story behind it.</p>
+        </li>
+        <li id="artist-2">
+          <h3>Artist name</h3>
+          <p>What they make, and the story behind it.</p>
+        </li>
+        <li id="artist-3">
+          <h3>Artist name</h3>
+          <p>What they make, and the story behind it.</p>
+        </li>
+        <li id="artist-4">
+          <h3>Artist name</h3>
+          <p>What they make, and the story behind it.</p>
+        </li>
+      </ul>
+    </section>
+
+    <section id="artworks">
+      <h2 id="artworks-title">Artworks</h2>
+      <ul id="artworks-list">
+        <li id="artwork-1">
+          <div class="frame"><img src="{{ url_for('static', filename='images/hero.png') }}" alt="Curly-haired musician smoking beside a microphone" loading="lazy"></div>
+          <h3>Artwork title</h3>
+          <p>Artist name</p>
+        </li>
+        <li id="artwork-2">
+          <div class="frame"><img src="{{ url_for('static', filename='images/art-2.svg') }}" alt="Guitar strings over a sound hole" loading="lazy"></div>
+          <h3>Artwork title</h3>
+          <p>Artist name</p>
+        </li>
+        <li id="artwork-3">
+          <div class="frame"><img src="{{ url_for('static', filename='images/art-3.svg') }}" alt="Lines of rising smoke" loading="lazy"></div>
+          <h3>Artwork title</h3>
+          <p>Artist name</p>
+        </li>
+        <li id="artwork-4">
+          <div class="frame"><img src="{{ url_for('static', filename='images/art-4.svg') }}" alt="Window light on a yellow wall" loading="lazy"></div>
+          <h3>Artwork title</h3>
+          <p>Artist name</p>
+        </li>
+        <li id="artwork-5">
+          <div class="frame"><img src="{{ url_for('static', filename='images/art-5.svg') }}" alt="Red sun over green hills" loading="lazy"></div>
+          <h3>Artwork title</h3>
+          <p>Artist name</p>
+        </li>
+        <li id="artwork-6">
+          <div class="frame"><img src="{{ url_for('static', filename='images/art-6.svg') }}" alt="Yellow plant on dark green" loading="lazy"></div>
+          <h3>Artwork title</h3>
+          <p>Artist name</p>
+        </li>
+      </ul>
+    </section>
+
+    <section id="contact">
+      <h2 id="contact-title">Contact</h2>
+      <!-- Interface only: the button is type="button", so nothing is submitted yet. -->
+      <form id="contact-form" class="site-form">
+        <label for="contact-name">Name</label>
+        <input id="contact-name" name="name" type="text" autocomplete="name">
+
+        <label for="contact-email">Email</label>
+        <input id="contact-email" name="email" type="email" autocomplete="email">
+
+        <label for="contact-message">Message</label>
+        <textarea id="contact-message" name="message" rows="5"></textarea>
+
+        <button id="contact-submit" class="button" type="button">Send message</button>
+      </form>
+    </section>
+{% endblock %}
+{% block scripts %}
+  <script src="{{ url_for('static', filename='smoke.js') }}"></script>
+{% endblock %}
