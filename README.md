@@ -1,4 +1,4 @@
-# Wonder wall
+# Vellora
 
 An exploration of art, artists and the stories that make creativity timeless.
 
@@ -14,5 +14,5 @@ venv\Scripts\python app.py
 
 Then open http://localhost:5002.
 
-Accounts are stored in `instance/wonderwall.db`, which is created on first run
+Accounts are stored in `instance/vellora.db`, which is created on first run
 and is not committed.

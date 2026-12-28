@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}{{ artist.name }} – Vellora{% endblock %}
+{% block content %}
+    <article id="artist-page">
+      <a id="artist-back" href="{{ url_for('home') }}#artists">&larr; All artists</a>
+
+      <div id="artist-intro">
+        <figure id="artist-figure">
+          <img src="{{ url_for('static', filename='images/artists/' ~ artist.slug ~ '.jpg') }}" width="280" height="360" alt="Portrait of {{ artist.name }}">
+          <figcaption>{{ artist.credit|safe }}</figcaption>
+        </figure>
+
+        <div>
+          <h1>{{ artist.name }}</h1>
+          <p id="artist-facts">{{ artist.country }} · {{ artist.years }}</p>
+          {% for paragraph in artist.story %}
+          <p>{{ paragraph|safe }}</p>
+          {% endfor %}
+          <h2>Best known for</h2>
+          <p>{{ artist.made|safe }}</p>
+          <h2>Why they made it</h2>
+          <p>{{ artist.why|safe }}</p>
+        </div>
+      </div>
+
+      {% if artist.paintings %}
+      <h2>Top {{ artist.paintings|length }} {{ artist.top_label }}</h2>
+      <ol id="artist-paintings">
+        {% for painting in artist.paintings %}
+        <li{% if not painting.image %} class="no-picture"{% endif %}>
+          {% if painting.image %}
+          {% if painting.large %}
+          <a class="zoom-link" href="{{ url_for('static', filename='images/paintings/large/' ~ painting.image) }}" data-title="{{ painting.title }}" data-width="{{ painting.large[0] }}" data-height="{{ painting.large[1] }}" aria-label="View {{ painting.title }} full size">
+            <img src="{{ url_for('static', filename='images/paintings/' ~ painting.image) }}" width="{{ painting.width }}" height="{{ painting.height }}" alt="{{ painting.title }} by {{ artist.name }}" loading="lazy">
+            <span class="zoom-hint" aria-hidden="true">View full size</span>
+          </a>
+          {% else %}
+          <img src="{{ url_for('static', filename='images/paintings/' ~ painting.image) }}" width="{{ painting.width }}" height="{{ painting.height }}" alt="{{ painting.title }} by {{ artist.name }}" loading="lazy">
+          {% endif %}
+          {% endif %}
+          <div>
+            <h3>{{ loop.index }}. {{ painting.title }}</h3>
+            <p class="work-year">{{ painting.year }} · {{ painting.place }}</p>
+            <p>{% for line in painting.lines %}<span class="painting-line">{{ line }}</span> {% endfor %}</p>
+            {% if painting.link %}<p class="painting-note"><a href="{{ painting.link }}">Read more about this work</a></p>{% endif %}
+            {% if painting.credit %}<p class="painting-note">{{ painting.credit|safe }}</p>{% endif %}
+          </div>
+        </li>
+        {% endfor %}
+      </ol>
+      {% if artist.paintings[0].image %}
+      <p class="painting-note">Pictures: Wikimedia Commons, public domain or CC0 unless credited above.</p>
+      {% else %}
+      <p class="painting-note">These works are still in copyright in many countries, so their pictures are not shown here.</p>
+      {% endif %}
+      {% endif %}
+
+      {% if artist.works %}
+      <h2>More of their works</h2>
+      <ul id="artist-works">
+        {% for work in artist.works %}
+        <li>
+          <h3>{{ work.title }}</h3>
+          <p class="work-year">{{ work.year }}</p>
+          <p>{{ work.about }}</p>
+        </li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+
+      <nav id="artist-nav" aria-label="More artists">
+        <a href="{{ url_for('artist_page', slug=previous.slug) }}">&larr; {{ previous.name }}</a>
+        <a href="{{ url_for('artist_page', slug=next.slug) }}">{{ next.name }} &rarr;</a>
+      </nav>
+    </article>
+
+    {% if artist.paintings[0].large %}
+    <dialog id="viewer" aria-labelledby="viewer-caption">
+      <div id="viewer-stage">
+        <img id="viewer-image" alt="" draggable="false">
+      </div>
+      <p id="viewer-caption"></p>
+      <div id="viewer-tools">
+        <button id="viewer-out" type="button" aria-label="Zoom out">&minus;</button>
+        <span id="viewer-level">100%</span>
+        <button id="viewer-in" type="button" aria-label="Zoom in">+</button>
+        <button id="viewer-reset" type="button">Reset</button>
+        <button id="viewer-close" type="button">Close</button>
+      </div>
+    </dialog>
+    {% endif %}
+{% endblock %}
+{% block scripts %}
+  {% if artist.paintings[0].large %}<script src="{{ url_for('static', filename='viewer.js') }}"></script>{% endif %}
+{% endblock %}

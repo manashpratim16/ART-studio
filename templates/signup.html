@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Sign up | Wonder wall{% endblock %}
+{% block title %}Sign up | Vellora{% endblock %}
 {% block content %}
     <section id="signup" class="auth">
       <div class="auth-panel">
@@ -18,7 +18,7 @@
 
           <button id="signup-submit" class="button" type="submit">Sign up</button>
         </form>
-        <p>Already have an account? <a href="{{ url_for('signin') }}">Sign in</a></p>
+        <p>Already have an account? <a href="{{ url_for('signin') }}">Log in</a></p>
       </div>
       <img class="auth-picture" src="{{ url_for('static', filename='images/hero.png') }}" alt="">
     </section>
