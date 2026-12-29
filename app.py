@@ -3,7 +3,7 @@ import secrets
 import sqlite3
 from pathlib import Path
 
-from flask import Flask, abort, g, redirect, render_template, request, session, url_for
+from flask import Flask, abort, flash, g, redirect, render_template, request, session, url_for
 from flask_wtf import CSRFProtect
 from werkzeug.security import check_password_hash, generate_password_hash
 
@@ -81,47 +81,52 @@ def start_session(user_id):
     session["user_id"] = user_id
 
 
-@app.route("/signup", methods=["GET", "POST"])
-def signup():
+@app.route("/register", methods=["GET", "POST"])
+def register():
     if g.user:
         return redirect(url_for("home"))
     if request.method == "GET":
-        return render_template("signup.html")
+        return render_template("register.html")
 
     name = request.form.get("name", "").strip()
     email = request.form.get("email", "").strip().lower()
     password = request.form.get("password", "")
+    confirm = request.form.get("confirm_password", "")
 
     error = None
-    if not name or len(name) > 80:
-        error = "Enter your name, using 80 characters or fewer."
+    if not (name and email and password and confirm):
+        error = "Fill in every field."
+    elif len(name) > 80:
+        error = "Use a name with 80 characters or fewer."
     elif len(email) > 254 or not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
         error = "Enter a valid email address."
     elif len(password) < MIN_PASSWORD_LENGTH:
         error = f"Use a password with at least {MIN_PASSWORD_LENGTH} characters."
+    elif password != confirm:
+        error = "Passwords don't match."
     else:
         db = get_db()
         try:
             with db:
-                user_id = db.execute(
+                db.execute(
                     "INSERT INTO users (name, email, password_hash) VALUES (?, ?, ?)",
                     (name, email, generate_password_hash(password)),
-                ).lastrowid
+                )
         except sqlite3.IntegrityError:
-            error = "That email already has an account. Log in instead."
+            error = "Email already registered"
         else:
-            start_session(user_id)
-            return redirect(url_for("home"))
+            flash("Account created. You can log in now.", "success")
+            return redirect(url_for("login"))
 
-    return render_template("signup.html", error=error, name=name, email=email), 400
+    return render_template("register.html", error=error, name=name, email=email), 400
 
 
-@app.route("/signin", methods=["GET", "POST"])
-def signin():
+@app.route("/login", methods=["GET", "POST"])
+def login():
     if g.user:
         return redirect(url_for("home"))
     if request.method == "GET":
-        return render_template("signin.html")
+        return render_template("login.html")
 
     email = request.form.get("email", "").strip().lower()
     user = get_db().execute(
@@ -132,12 +137,12 @@ def signin():
         return redirect(url_for("home"))
 
     # The same message for both cases, so it doesn't reveal who has an account
-    error = "That email and password don't match."
-    return render_template("signin.html", error=error, email=email), 400
+    flash("Invalid email or password.", "error")
+    return render_template("login.html", email=email), 400
 
 
-@app.post("/signout")
-def signout():
+@app.post("/logout")
+def logout():
     session.clear()
     return redirect(url_for("home"))
 

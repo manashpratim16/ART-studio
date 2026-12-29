@@ -113,9 +113,9 @@ input:focus-visible {
 }
 
 /* Sign up, Login and Logout share one outlined button style */
-#main-nav #nav-signup,
-#main-nav #nav-signin,
-#nav-signout {
+#main-nav #nav-register,
+#main-nav #nav-login,
+#nav-logout {
   padding: 0.35rem 1rem;
   font: inherit;
   line-height: 1.4;
@@ -127,9 +127,9 @@ input:focus-visible {
   transition: color 0.2s, background-color 0.2s;
 }
 
-#main-nav #nav-signup:hover,
-#main-nav #nav-signin:hover,
-#nav-signout:hover {
+#main-nav #nav-register:hover,
+#main-nav #nav-login:hover,
+#nav-logout:hover {
   color: #141414;
   text-decoration: none;
   background: var(--gold);
@@ -141,7 +141,7 @@ input:focus-visible {
   }
 }
 
-/* Sign in and sign up */
+/* Log in and register */
 .auth {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -171,10 +171,18 @@ input:focus-visible {
   color: var(--tagline);
 }
 
-.auth-panel .form-error {
+.auth-panel .form-error,
+.auth-panel .form-success {
   margin: 0 0 1.25rem;
   padding: 0.75rem 1rem;
+}
+
+.auth-panel .form-error {
   background: var(--logo-dark);
+}
+
+.auth-panel .form-success {
+  border: 1px solid var(--gold);
 }
 
 .auth-picture {
