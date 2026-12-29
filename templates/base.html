@@ -9,20 +9,27 @@
 <body>
 
   <header id="site-header">
+    {% if g.user %}
+    <a id="header-profile" href="{{ url_for('account') }}">
+      <svg id="header-avatar" viewBox="0 0 200 200" aria-hidden="true">
+        {% include "_avatar.html" %}
+      </svg>
+      <span id="header-username">Hi @{{ g.user['name'] }}</span>
+    </a>
+    {% endif %}
     {% if request.endpoint != 'home' %}
     <a id="header-logo" href="{{ url_for('home') }}">Vellora</a>
     {% endif %}
     <nav id="main-nav" aria-label="Main">
-      <a id="nav-artists" href="{{ url_for('home') }}#artists">Artists</a>
+      <a id="nav-artists" href="{{ url_for('home') }}#artists"{% if request.endpoint == 'artist_page' %} aria-current="true"{% endif %}>Artists</a>
       {% if g.user %}
-      <span id="nav-user">Hi, {{ g.user['name'] }}</span>
-      <form id="signout-form" method="post" action="{{ url_for('signout') }}">
+      <form id="logout-form" method="post" action="{{ url_for('logout') }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <button id="nav-signout" type="submit">Logout</button>
+        <button id="nav-logout" type="submit">Logout</button>
       </form>
       {% else %}
-      <a id="nav-signup" href="{{ url_for('signup') }}">Sign up</a>
-      <a id="nav-signin" href="{{ url_for('signin') }}">Login</a>
+      <a id="nav-register" href="{{ url_for('register') }}"{% if request.endpoint == 'register' %} aria-current="page"{% endif %}>Sign up</a>
+      <a id="nav-login" href="{{ url_for('login') }}"{% if request.endpoint == 'login' %} aria-current="page"{% endif %}>Login</a>
       {% endif %}
     </nav>
   </header>

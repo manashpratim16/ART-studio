@@ -22,7 +22,7 @@ There are no tests, linter or build step.
 
 - `app.py` holds the configuration, database access and every route.
 - Importing `app.py` has side effects: it creates `instance/`, `instance/secret_key` and the `users` table in `instance/vellora.db`. `instance/` is gitignored. The table is made with `CREATE TABLE IF NOT EXISTS`, so changing its columns does not update an existing database.
-- `load_user` runs before every request and sets `g.user` (`id` and `name`, or `None`), which `base.html` uses to choose the navbar links.
+- `load_user` runs before every request and sets `g.user` (`id` and `name`, or `None`), which `base.html` uses to choose the header links. Every user has the same profile picture, drawn by `templates/_avatar.html`.
 - `CSRFProtect` covers the whole app, so every POST form must include `csrf_token()`.
 
 ## Artist content

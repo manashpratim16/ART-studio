@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Sign up | Vellora{% endblock %}
+{% block content %}
+    <section id="register" class="auth">
+      <div class="auth-panel">
+        <h1 id="register-title">Sign up</h1>
+        <p class="auth-subtitle">Create your account and step inside the gallery.</p>
+        {% if error %}<p id="register-error" class="form-error" role="alert">{{ error }}</p>{% endif %}
+        <form id="register-form" class="site-form" method="post">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <label for="register-name">Name</label>
+          <input id="register-name" name="name" type="text" autocomplete="name" maxlength="80" value="{{ name }}" required>
+
+          <label for="register-email">Email</label>
+          <input id="register-email" name="email" type="email" autocomplete="email" maxlength="254" value="{{ email }}" required>
+
+          <label for="register-password">Password (at least 8 characters)</label>
+          <input id="register-password" name="password" type="password" autocomplete="new-password" minlength="8" required>
+
+          <label for="register-confirm">Confirm password</label>
+          <input id="register-confirm" name="confirm_password" type="password" autocomplete="new-password" minlength="8" required>
+
+          <button id="register-submit" class="button" type="submit">Sign up</button>
+        </form>
+        <p class="auth-switch">Already have an account? <a href="{{ url_for('login') }}">Log in</a></p>
+      </div>
+      <div class="auth-art">
+        <img src="{{ url_for('static', filename='images/hero.png') }}" alt="">
+      </div>
+    </section>
+{% endblock %}
+{% block scripts %}
+  <script src="{{ url_for('static', filename='password.js') }}"></script>
+{% endblock %}
