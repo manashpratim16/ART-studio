@@ -14,7 +14,6 @@
     {% endif %}
     <nav id="main-nav" aria-label="Main">
       <a id="nav-artists" href="{{ url_for('home') }}#artists">Artists</a>
-      <a id="nav-contact" href="{{ url_for('home') }}#contact">Contact</a>
       {% if g.user %}
       <span id="nav-user">Hi, {{ g.user['name'] }}</span>
       <form id="signout-form" method="post" action="{{ url_for('signout') }}">
