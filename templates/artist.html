@@ -27,7 +27,7 @@
       <h2>Top {{ artist.paintings|length }} {{ artist.top_label }}</h2>
       <ol id="artist-paintings">
         {% for painting in artist.paintings %}
-        <li{% if not painting.image %} class="no-picture"{% endif %}>
+        <li>
           {% if painting.image %}
           {% if painting.large %}
           <a class="zoom-link" href="{{ url_for('static', filename='images/paintings/large/' ~ painting.image) }}" data-title="{{ painting.title }}" data-width="{{ painting.large[0] }}" data-height="{{ painting.large[1] }}" aria-label="View {{ painting.title }} full size">
@@ -37,21 +37,27 @@
           {% else %}
           <img src="{{ url_for('static', filename='images/paintings/' ~ painting.image) }}" width="{{ painting.width }}" height="{{ painting.height }}" alt="{{ painting.title }} by {{ artist.name }}" loading="lazy">
           {% endif %}
+          {% else %}
+          <a class="art-panel" href="{{ painting.link }}">
+            <span class="art-panel-title">{{ painting.title }}</span>
+            <span class="art-panel-year">{{ painting.year }}</span>
+            <span class="art-panel-link">{{ "View at the museum" if painting.museum else "Read about this work" }} <span aria-hidden="true">&rarr;</span></span>
+          </a>
           {% endif %}
           <div>
             <h3>{{ loop.index }}. {{ painting.title }}</h3>
             <p class="work-year">{{ painting.year }} · {{ painting.place }}</p>
             <p>{% for line in painting.lines %}<span class="painting-line">{{ line }}</span> {% endfor %}</p>
-            {% if painting.link %}<p class="painting-note"><a href="{{ painting.link }}">Read more about this work</a></p>{% endif %}
+            {% if painting.link and painting.image %}<p class="painting-note"><a href="{{ painting.link }}">Read more about this work</a></p>{% endif %}
             {% if painting.credit %}<p class="painting-note">{{ painting.credit|safe }}</p>{% endif %}
           </div>
         </li>
         {% endfor %}
       </ol>
       {% if artist.paintings[0].image %}
-      <p class="painting-note">Pictures: Wikimedia Commons, public domain or CC0 unless credited above.</p>
+      <p class="painting-note">{{ artist.picture_note or "Pictures: Wikimedia Commons, public domain or CC0 unless credited above." }}</p>
       {% else %}
-      <p class="painting-note">These works are still in copyright in many countries, so their pictures are not shown here.</p>
+      <p class="painting-note">These works are still in copyright, so the frames link to pages where you can learn more about them.</p>
       {% endif %}
       {% endif %}
 

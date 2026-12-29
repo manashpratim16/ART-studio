@@ -55,8 +55,7 @@ p {
 
 a:focus-visible,
 button:focus-visible,
-input:focus-visible,
-textarea:focus-visible {
+input:focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 2px;
 }
@@ -113,7 +112,8 @@ textarea:focus-visible {
   align-items: center;
 }
 
-/* Login and Logout share one outlined button style */
+/* Sign up, Login and Logout share one outlined button style */
+#main-nav #nav-signup,
 #main-nav #nav-signin,
 #nav-signout {
   padding: 0.35rem 1rem;
@@ -127,6 +127,7 @@ textarea:focus-visible {
   transition: color 0.2s, background-color 0.2s;
 }
 
+#main-nav #nav-signup:hover,
 #main-nav #nav-signin:hover,
 #nav-signout:hover {
   color: #141414;
@@ -193,13 +194,6 @@ textarea:focus-visible {
   .auth-picture {
     display: none;
   }
-}
-
-/* Sections */
-#contact {
-  max-width: var(--width);
-  margin: 0 auto;
-  padding: 3rem 1.5rem;
 }
 
 /* Hero: full-width image with the text at the bottom left */
@@ -671,8 +665,49 @@ textarea:focus-visible {
   text-align: center;
 }
 
-#artist-paintings .no-picture {
-  grid-template-columns: 1fr;
+/* Framed panel in place of a picture we may not show */
+#artist-page .art-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 5 / 4;
+  padding: 1.75rem;
+  text-align: center;
+  text-decoration: none;
+  background: radial-gradient(ellipse at 50% 0%, rgba(212, 175, 55, 0.12), rgba(255, 255, 255, 0.02) 70%);
+  border: 1px solid var(--gold);
+  outline: 1px solid rgba(212, 175, 55, 0.35);
+  outline-offset: -10px;
+  transition: background-color 0.2s;
+}
+
+#artist-page .art-panel:hover {
+  background-color: rgba(212, 175, 55, 0.08);
+}
+
+#artist-page .art-panel:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.art-panel-title {
+  font-size: 1.2rem;
+  font-style: italic;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+.art-panel-year {
+  font-size: 0.85rem;
+  opacity: 0.75;
+}
+
+.art-panel-link {
+  margin-top: 0.5rem;
+  font-size: 0.85rem;
+  color: var(--gold);
 }
 
 .painting-note {
@@ -758,8 +793,7 @@ textarea:focus-visible {
   max-width: 480px;
 }
 
-.site-form input,
-.site-form textarea {
+.site-form input {
   width: 100%;
   margin-bottom: 0.8rem;
   padding: 0.65rem;

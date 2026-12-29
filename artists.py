@@ -8,7 +8,9 @@ only put text you trust in them.
 Pictures are in static/images/paintings/. "large" is the size of the
 zoomable version in static/images/paintings/large/, for works that have one.
 Works still in copyright have no
-picture, only a "link" to read more.
+picture, only a "link" shown as a framed panel; "museum" marks links that go
+to a museum. "picture_note" replaces the usual line about where pictures
+come from.
 """
 
 ARTISTS = [
@@ -860,7 +862,8 @@ ARTISTS = [
                 "title": "Guernica",
                 "year": "1937",
                 "place": "Museo Reina Sofía, Madrid",
-                "link": "https://en.wikipedia.org/wiki/Guernica_(Picasso)",
+                "link": "https://www.museoreinasofia.es/en/collection/artwork/guernica-0",
+                "museum": True,
                 "lines": [
                     "Picasso painted this after bombs destroyed the town of Guernica.",
                     "It is nearly eight metres wide and uses only black, white and grey.",
@@ -874,7 +877,8 @@ ARTISTS = [
                 "title": "Les Demoiselles d’Avignon",
                 "year": "1907",
                 "place": "Museum of Modern Art, New York",
-                "link": "https://en.wikipedia.org/wiki/Les_Demoiselles_d%27Avignon",
+                "link": "https://www.moma.org/collection/works/79766",
+                "museum": True,
                 "lines": [
                     "Five women look straight out at us with bold, hard faces.",
                     "Their bodies are broken into flat, sharp shapes.",
@@ -888,7 +892,8 @@ ARTISTS = [
                 "title": "The Old Guitarist",
                 "year": "1903–1904",
                 "place": "Art Institute of Chicago",
-                "link": "https://en.wikipedia.org/wiki/The_Old_Guitarist",
+                "link": "https://www.artic.edu/artworks/28067/the-old-guitarist",
+                "museum": True,
                 "lines": [
                     "A thin old man bends over his guitar in worn-out clothes.",
                     "Almost everything is blue, except for the brown guitar.",
@@ -902,7 +907,8 @@ ARTISTS = [
                 "title": "The Weeping Woman",
                 "year": "1937",
                 "place": "Tate, London",
-                "link": "https://en.wikipedia.org/wiki/The_Weeping_Woman",
+                "link": "https://www.tate.org.uk/art/artworks/picasso-weeping-woman-t05010",
+                "museum": True,
                 "lines": [
                     "A woman cries into a handkerchief that she holds to her face.",
                     "Picasso painted her soon after he finished Guernica.",
@@ -916,7 +922,8 @@ ARTISTS = [
                 "title": "Girl before a Mirror",
                 "year": "1932",
                 "place": "Museum of Modern Art, New York",
-                "link": "https://en.wikipedia.org/wiki/Girl_before_a_Mirror",
+                "link": "https://www.moma.org/collection/works/78311",
+                "museum": True,
                 "lines": [
                     "A young woman looks at her own reflection in a tall mirror.",
                     "The model was Marie-Thérèse Walter, Picasso’s partner.",
@@ -944,6 +951,9 @@ ARTISTS = [
         "top_label": "paintings",
         "paintings": [
             {
+                "image": "two-fridas.jpg",
+                "width": 315,
+                "height": 317,
                 "title": "The Two Fridas",
                 "year": "1939",
                 "place": "Museo de Arte Moderno, Mexico City",
@@ -958,6 +968,9 @@ ARTISTS = [
                 ],
             },
             {
+                "image": "thorn-necklace.jpg",
+                "width": 277,
+                "height": 360,
                 "title": "Self-Portrait with Thorn Necklace and Hummingbird",
                 "year": "1940",
                 "place": "Harry Ransom Center, Texas",
@@ -972,6 +985,9 @@ ARTISTS = [
                 ],
             },
             {
+                "image": "broken-column.jpg",
+                "width": 270,
+                "height": 358,
                 "title": "The Broken Column",
                 "year": "1944",
                 "place": "Museo Dolores Olmedo, Mexico City",
@@ -986,6 +1002,9 @@ ARTISTS = [
                 ],
             },
             {
+                "image": "henry-ford-hospital.jpg",
+                "width": 356,
+                "height": 280,
                 "title": "Henry Ford Hospital",
                 "year": "1932",
                 "place": "Museo Dolores Olmedo, Mexico City",
@@ -1000,6 +1019,9 @@ ARTISTS = [
                 ],
             },
             {
+                "image": "wounded-deer.jpg",
+                "width": 404,
+                "height": 312,
                 "title": "The Wounded Deer",
                 "year": "1946",
                 "place": "Private collection",
@@ -1014,6 +1036,7 @@ ARTISTS = [
                 ],
             },
         ],
+        "picture_note": "Pictures: small copies from Wikipedia. Kahlo’s work is out of copyright where protection lasts 70 years or less after death, but not in the United States or Mexico.",
         "works": [],
         "credit": "Portrait: Wikimedia Commons, cropped.",
     },
@@ -1034,7 +1057,8 @@ ARTISTS = [
                 "title": "Infinity Mirror Room – Phalli’s Field",
                 "year": "1965",
                 "place": "First shown in New York",
-                "link": "https://www.tate.org.uk/whats-on/tate-modern/yayoi-kusama-infinity-mirror-rooms/exhibition-guide",
+                "link": "https://www.tate.org.uk/whats-on/tate-modern/yayoi-kusama-infinity-mirror-rooms",
+                "museum": True,
                 "lines": [
                     "This was the first of Kusama’s famous mirror rooms.",
                     "The floor was covered with soft shapes with red dots on them.",
@@ -1062,7 +1086,8 @@ ARTISTS = [
                 "title": "Narcissus Garden",
                 "year": "1966",
                 "place": "First shown in Venice",
-                "link": "https://en.wikipedia.org/wiki/Yayoi_Kusama",
+                "link": "https://www.ngv.vic.gov.au/labels/yayoi-kusama-artwork-labels-didactics/",
+                "museum": True,
                 "lines": [
                     "Kusama laid about 1,500 mirrored balls on the grass in Venice.",
                     "She had not been officially invited to the Biennale.",
@@ -1076,7 +1101,8 @@ ARTISTS = [
                 "title": "Infinity Nets",
                 "year": "from the late 1950s",
                 "place": "Several museums",
-                "link": "https://en.wikipedia.org/wiki/Yayoi_Kusama",
+                "link": "https://www.qagoma.qld.gov.au/stories/yayoi-kusama-the-obliteration-room",
+                "museum": True,
                 "lines": [
                     "These paintings are covered with thousands of tiny loops.",
                     "From far away they look almost empty and calm.",
@@ -1090,7 +1116,8 @@ ARTISTS = [
                 "title": "The Obliteration Room",
                 "year": "from 2002",
                 "place": "First made in Queensland, Australia",
-                "link": "https://en.wikipedia.org/wiki/Yayoi_Kusama",
+                "link": "https://www.qagoma.qld.gov.au/stories/yayoi-kusama-the-obliteration-room",
+                "museum": True,
                 "lines": [
                     "It begins as an ordinary room where everything is white.",
                     "Each visitor is given a sheet of coloured dot stickers.",
@@ -1164,6 +1191,7 @@ ARTISTS = [
                 "year": "2007",
                 "place": "Museum of Modern Art, New York",
                 "link": "https://www.moma.org/collection/works/116286",
+                "museum": True,
                 "lines": [
                     "This metal hanging seems to drip down from the wall.",
                     "Red areas run to the floor, like the bleeding in the title.",
@@ -1177,7 +1205,8 @@ ARTISTS = [
                 "title": "Behind the Red Moon",
                 "year": "2023",
                 "place": "Tate Modern, London",
-                "link": "https://en.wikipedia.org/wiki/El_Anatsui",
+                "link": "https://www.tate.org.uk/whats-on/tate-modern/el-anatsui",
+                "museum": True,
                 "lines": [
                     "This work filled the giant Turbine Hall of Tate Modern.",
                     "It had three huge hangings made from thousands of bottle tops.",
