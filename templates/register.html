@@ -4,6 +4,7 @@
     <section id="register" class="auth">
       <div class="auth-panel">
         <h1 id="register-title">Sign up</h1>
+        <p class="auth-subtitle">Create your account and step inside the gallery.</p>
         {% if error %}<p id="register-error" class="form-error" role="alert">{{ error }}</p>{% endif %}
         <form id="register-form" class="site-form" method="post">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -21,8 +22,13 @@
 
           <button id="register-submit" class="button" type="submit">Sign up</button>
         </form>
-        <p>Already have an account? <a href="{{ url_for('login') }}">Log in</a></p>
+        <p class="auth-switch">Already have an account? <a href="{{ url_for('login') }}">Log in</a></p>
       </div>
-      <img class="auth-picture" src="{{ url_for('static', filename='images/hero.png') }}" alt="">
+      <div class="auth-art">
+        <img src="{{ url_for('static', filename='images/hero.png') }}" alt="">
+      </div>
     </section>
+{% endblock %}
+{% block scripts %}
+  <script src="{{ url_for('static', filename='password.js') }}"></script>
 {% endblock %}

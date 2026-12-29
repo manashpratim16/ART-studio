@@ -128,13 +128,18 @@ def login():
     if request.method == "GET":
         return render_template("login.html")
 
-    email = request.form.get("email", "").strip().lower()
-    user = get_db().execute(
-        "SELECT id, password_hash FROM users WHERE email = ?", (email,)
-    ).fetchone()
+    # People can type their email or their name. Names aren't unique, so a name
+    # only works while one account has it; everyone else needs their email.
+    email = request.form.get("email", "").strip()
+    column = "email" if "@" in email else "name"
+    matches = get_db().execute(
+        f"SELECT id, password_hash FROM users WHERE {column} = ? COLLATE NOCASE LIMIT 2",
+        (email,),
+    ).fetchall()
+    user = matches[0] if len(matches) == 1 else None
     if user and check_password_hash(user["password_hash"], request.form.get("password", "")):
         start_session(user["id"])
-        return redirect(url_for("home"))
+        return redirect(url_for("account"))
 
     # The same message for both cases, so it doesn't reveal who has an account
     flash("Invalid email or password.", "error")
@@ -145,6 +150,17 @@ def login():
 def logout():
     session.clear()
     return redirect(url_for("home"))
+
+
+@app.route("/account")
+def account():
+    if not g.user:
+        return redirect(url_for("login"))
+    user = get_db().execute(
+        "SELECT name, email, date(created_at) AS joined FROM users WHERE id = ?",
+        (g.user["id"],),
+    ).fetchone()
+    return render_template("account.html", user=user)
 
 
 # ---------- Pages ----------
