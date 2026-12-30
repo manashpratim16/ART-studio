@@ -16,6 +16,13 @@
       </svg>
       <span id="header-username">Hi @{{ g.user['name'] }}</span>
     </a>
+    {% else %}
+    <a id="header-profile" href="{{ url_for('login') }}" title="Log in">
+      <svg id="header-avatar" viewBox="0 0 200 200" aria-hidden="true">
+        {% include "_avatar.html" %}
+      </svg>
+      <span id="header-username">Hi @guest</span>
+    </a>
     {% endif %}
     {% if request.endpoint != 'home' %}
     <a id="header-logo" href="{{ url_for('home') }}">Vellora</a>
@@ -23,6 +30,9 @@
     <nav id="main-nav" aria-label="Main">
       <a id="nav-artists" href="{{ url_for('home') }}#artists"{% if request.endpoint == 'artist_page' %} aria-current="true"{% endif %}>Artists</a>
       {% if g.user %}
+      {% if g.user['is_admin'] %}
+      <a id="nav-admin" href="{{ url_for('admin') }}"{% if request.endpoint == 'admin' %} aria-current="page"{% endif %}>Admin</a>
+      {% endif %}
       <form id="logout-form" method="post" action="{{ url_for('logout') }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <button id="nav-logout" type="submit">Logout</button>
