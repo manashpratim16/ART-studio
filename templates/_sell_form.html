@@ -1,0 +1,53 @@
+{# The artwork form on the profile page #}
+    <section id="sell-art" aria-labelledby="sell-heading">
+      <h2 id="sell-heading">Sell Your Art</h2>
+      <p class="sell-intro">Tell us about the piece you'd like to sell.</p>
+      {% for category, message in get_flashed_messages(with_categories=true) %}<p class="form-{{ category }}" role="{{ 'status' if category == 'success' else 'alert' }}">{{ message }}</p>{% endfor %}
+      {% if error %}<p class="form-error" role="alert">{{ error }}</p>{% endif %}
+      <form class="site-form" method="post" action="{{ url_for('sell_art', _anchor='sell-art') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <fieldset>
+          <legend>About you</legend>
+          <div class="field">
+            <label for="sell-name">Artist name</label>
+            <input id="sell-name" name="artist_name" type="text" autocomplete="name" maxlength="80" value="{{ form.artist_name }}" required>
+          </div>
+          <div class="field">
+            <label for="sell-email">Email</label>
+            <input id="sell-email" name="email" type="email" autocomplete="email" maxlength="254" value="{{ form.email }}" required>
+          </div>
+          <div class="field field-wide">
+            <label for="sell-portfolio">Instagram or portfolio link (optional)</label>
+            <input id="sell-portfolio" name="portfolio" type="text" inputmode="url" autocapitalize="none" spellcheck="false" maxlength="300" placeholder="@yourname or https://…" value="{{ form.portfolio }}">
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>About the artwork</legend>
+          <div class="field field-wide">
+            <label for="sell-title">Artwork title</label>
+            <input id="sell-title" name="title" type="text" maxlength="150" value="{{ form.title }}" required>
+          </div>
+          <div class="field">
+            <label for="sell-medium">Medium</label>
+            <select id="sell-medium" name="medium" required>
+              <option value="">Choose a medium</option>
+              {% for medium in mediums %}
+              <option{% if form.medium == medium %} selected{% endif %}>{{ medium }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="field">
+            <label for="sell-dimensions">Dimensions</label>
+            <input id="sell-dimensions" name="dimensions" type="text" maxlength="100" placeholder="60 × 90 cm" value="{{ form.dimensions }}" required>
+          </div>
+          <div class="field">
+            <label for="sell-price">Asking price (₹)</label>
+            <input id="sell-price" name="price" type="number" inputmode="numeric" min="1" max="{{ max_price }}" step="1" value="{{ form.price }}" required>
+          </div>
+        </fieldset>
+
+        <button class="button" type="submit">Submit artwork</button>
+      </form>
+    </section>

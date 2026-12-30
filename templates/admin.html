@@ -31,5 +31,21 @@
       {% else %}
       <p>No logins recorded yet.</p>
       {% endif %}
+
+      <h2>Artwork submissions ({{ submissions|length }})</h2>
+      {% if submissions %}
+      <div class="table-scroll" tabindex="0" role="region" aria-label="Artwork submissions">
+        <table>
+          <thead><tr><th>Sent</th><th>Artist</th><th>Email</th><th>Instagram / portfolio</th><th>Title</th><th>Medium</th><th>Dimensions</th><th>Price</th></tr></thead>
+          <tbody>
+            {% for item in submissions %}
+            <tr><td>{{ item.at }}</td><td>{{ item.artist_name }}</td><td>{{ item.email }}</td><td>{{ item.portfolio or "None" }}</td><td>{{ item.title }}</td><td>{{ item.medium }}</td><td>{{ item.dimensions }}</td><td>₹{{ "{:,}".format(item.price) }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p>No artwork submitted yet.</p>
+      {% endif %}
     </section>
 {% endblock %}
