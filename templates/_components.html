@@ -1,0 +1,29 @@
+{# Shared pieces for the front page and profiles. Styles are under "Shared components" in style.css. #}
+
+{% macro button(text, href, outline=false) %}<a class="btn{% if outline %} btn-outline{% endif %}" href="{{ href }}">{{ text }}</a>{% endmacro %}
+
+{% macro section_title(title, text="") %}
+<header class="section-title">
+  <h2>{{ title }}</h2>
+  {% if text %}<p>{{ text }}</p>{% endif %}
+</header>
+{% endmacro %}
+
+{# href is where the card leads. With a number, the picture sits in a fixed frame. #}
+{% macro artwork_card(item, href, statuses, number="", by="") %}
+<article class="art-card{% if number %} art-card-numbered{% endif %}">
+  {% if number %}<p class="art-number">{{ number }}</p>{% endif %}
+  <a href="{{ href }}">
+    <span class="art-picture">
+      {% if item.image %}
+      <img src="{{ url_for('artwork_photo', submission_id=item.id) }}"{% if item.image_width %} width="{{ item.image_width }}" height="{{ item.image_height }}"{% endif %} alt="{{ item.title }}, {{ item.medium|lower }}" loading="lazy">
+      {% else %}
+      <span class="art-no-picture">No photo</span>
+      {% endif %}
+    </span>
+    <h3>{{ item.title }}</h3>
+  </a>
+  {% if by %}<p>by {{ by }}</p>{% else %}<p>{{ item.medium }}, {{ item.dimensions }}{% if item.year %}, {{ item.year }}{% endif %}</p>{% endif %}
+  <p class="art-facts"><span>₹{{ "{:,}".format(item.price) }}</span> <span class="art-status art-status-{{ item.status }}">{{ statuses[item.status] }}</span></p>
+</article>
+{% endmacro %}

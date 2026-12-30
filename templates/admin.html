@@ -32,14 +32,23 @@
       <p>No logins recorded yet.</p>
       {% endif %}
 
-      <h2>Artwork submissions ({{ submissions|length }})</h2>
+      <h2 id="submissions">Artwork submissions ({{ submissions|length }})</h2>
+      <p>Choose Available or Sold to show an artwork, and its artist’s profile, to everyone.</p>
       {% if submissions %}
       <div class="table-scroll" tabindex="0" role="region" aria-label="Artwork submissions">
         <table>
-          <thead><tr><th>Sent</th><th>Artist</th><th>Email</th><th>Instagram / portfolio</th><th>Title</th><th>Medium</th><th>Dimensions</th><th>Price</th></tr></thead>
+          <thead><tr><th>Photo</th><th>Status</th><th>Sent</th><th>Artist</th><th>Email</th><th>Instagram / portfolio</th><th>Title</th><th>Medium</th><th>Size</th><th>Year</th><th>Price</th><th>Description</th></tr></thead>
           <tbody>
             {% for item in submissions %}
-            <tr><td>{{ item.at }}</td><td>{{ item.artist_name }}</td><td>{{ item.email }}</td><td>{{ item.portfolio or "None" }}</td><td>{{ item.title }}</td><td>{{ item.medium }}</td><td>{{ item.dimensions }}</td><td>₹{{ "{:,}".format(item.price) }}</td></tr>
+            <tr><td>{% if item.image %}<a href="{{ url_for('artwork_photo', submission_id=item.id) }}"><img class="admin-photo" src="{{ url_for('artwork_photo', submission_id=item.id) }}" alt="{{ item.title }}" loading="lazy"></a>{% else %}None{% endif %}</td><td>
+              <form class="admin-status" method="post" action="{{ url_for('set_status', submission_id=item.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <select name="status" aria-label="Status of {{ item.title }}">
+                  {% for value, label in statuses.items() %}<option value="{{ value }}"{% if item.status == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+                </select>
+                <button type="submit">Save</button>
+              </form>
+            </td><td>{{ item.at }}</td><td>{{ item.artist_name }}</td><td>{{ item.email }}</td><td>{{ item.portfolio or "None" }}</td><td>{{ item.title }}</td><td>{{ item.medium }}</td><td>{{ item.dimensions }}</td><td>{{ item.year or "" }}</td><td>₹{{ "{:,}".format(item.price) }}</td><td class="admin-description">{{ item.description or "" }}</td></tr>
             {% endfor %}
           </tbody>
         </table>

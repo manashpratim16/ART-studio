@@ -1,46 +1,65 @@
 {% extends "base.html" %}
+{% from "_components.html" import artwork_card, button, section_title %}
+{% block body_class %}home{% endblock %}
 {% block content %}
-    <section id="hero">
-      <div id="hero-picture">
-        <img id="hero-image" src="{{ url_for('static', filename='images/hero.png') }}" width="1554" height="1012" alt="Illustration of a bearded, curly-haired musician with a guitar, smoking beside a vintage microphone against a yellow wall">
-        <canvas id="hero-smoke" width="460" height="500" aria-hidden="true"></canvas>
+    <section class="hero">
+      <div class="hero-stage">
+        <div class="hero-picture">
+          <img src="{{ url_for('static', filename='images/hero.png') }}" width="1554" height="1012" alt="Illustration of a bearded, curly-haired musician with a guitar, smoking beside a vintage microphone against a yellow wall">
+          <canvas id="hero-smoke" width="460" height="500" aria-hidden="true"></canvas>
+        </div>
       </div>
-      <div id="hero-brand">
-        <h1 id="site-logo">Vellora</h1>
-        <p id="logo-text">An exploration of art, artists and the stories that make creativity timeless.</p>
-      </div>
-      <div id="hero-copy">
-        <h2 id="hero-title">More Than Just Art</h2>
-        <p id="hero-subtitle">Every piece is an expression of imagination, emotion and creativity, made to find a place in your world.</p>
-        <div id="hero-actions">
-          <a id="hero-cta" href="#artists">Explore Frames</a>
-          <a id="hero-sell" href="{{ url_for('sell_art') }}">Sell Your Art</a>
+      <div class="hero-text">
+        <h1><span>More than</span> <span>just art</span></h1>
+        <div class="hero-copy">
+          <p>Original art and frames, made to find a place in your world.</p>
+          <div class="btn-row">
+            {{ button("Explore Frames", "#frames") }}
+            {{ button("Sell Your Art", url_for("sell_art"), outline=true) }}
+          </div>
         </div>
       </div>
     </section>
 
-    <section id="artists">
-      <h2 id="artists-title">Masters of Art History</h2>
-      <ul id="artists-list">
+    {% if artists %}
+    <section id="artists" class="wrap band">
+      {{ section_title("The Masters", "Great names of art history, and the stories behind their work.") }}
+      <ul class="artists-grid">
         {% for artist in artists %}
-        <li id="artist-{{ loop.index }}">
-          <div class="artist-person">
-            <img class="artist-photo" src="{{ url_for('static', filename='images/artists/' ~ artist.slug ~ '.jpg') }}" width="280" height="360" alt="Portrait of {{ artist.name }}" loading="lazy">
-            <div>
-              <h3><a href="{{ url_for('artist_page', slug=artist.slug) }}">{{ artist.name }}</a></h3>
-              <span class="artist-country">{{ artist.country }}</span>
-            </div>
-          </div>
-          <dl class="artist-bio">
-            <dt>What they made</dt>
-            <dd>{{ artist.made|safe }}</dd>
-            <dt>Context</dt>
-            <dd>{{ artist.why|safe }}</dd>
-          </dl>
+        <li>
+          <a href="{{ url_for('artist_page', slug=artist.slug) }}">
+            <span class="art-picture"><img src="{{ url_for('static', filename='images/artists/' ~ artist.slug ~ '.jpg') }}" width="280" height="360" alt="Portrait of {{ artist.name }}" loading="lazy"></span>
+            <h3>{{ artist.name }}</h3>
+            <p>{{ artist.country }}</p>
+          </a>
         </li>
         {% endfor %}
       </ul>
       <p id="artists-credits">Portraits from Wikimedia Commons, cropped. Yayoi Kusama: <a href="https://commons.wikimedia.org/wiki/File:Yayoi_Kusama_in_2005.jpg">Muriel Guingand</a>, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>. Edvard Munch: <a href="https://commons.wikimedia.org/wiki/File:Portrait_of_Edvard_Munch_(cropped).png">unknown photographer</a>, <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>. All others: public domain or CC0.</p>
+    </section>
+    {% endif %}
+
+    <section id="frames" class="wrap band">
+      {{ section_title("Selected Frames", "The newest pieces from artists on Vellora." if frames else "") }}
+      {% if frames %}
+      <div class="frames-grid">
+        {% for item in frames %}
+        {{ artwork_card(item, url_for("public_profile", user_id=item.user_id), statuses, number="%02d"|format(loop.index), by=item.artist) }}
+        {% endfor %}
+      </div>
+      {% else %}
+      <p class="frames-empty">The first frames are on their way. Approved artworks will appear here.</p>
+      {% endif %}
+    </section>
+
+    <section class="closing">
+      <div class="wrap">
+        <h2>Your art belongs here</h2>
+        <div>
+          <p>Send us a photo and a few details. We’ll reply within {{ review_days }} days. When your piece sells, we take {{ commission }}% and pay you by {{ payout }}.</p>
+          {{ button("Sell Your Art", url_for("sell_art")) }}
+        </div>
+      </div>
     </section>
 {% endblock %}
 {% block scripts %}

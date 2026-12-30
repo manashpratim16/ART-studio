@@ -6,42 +6,52 @@
   <title>{% block title %}Vellora{% endblock %}</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
-<body>
+<body class="{% block body_class %}{% endblock %}">
 
   <header id="site-header">
-    {% if g.user %}
-    <a id="header-profile" href="{{ url_for('account') }}">
-      <svg id="header-avatar" viewBox="0 0 200 200" aria-hidden="true">
-        {% include "_avatar.html" %}
-      </svg>
-      <span id="header-username">Hi @{{ g.user['name'] }}</span>
-    </a>
-    {% else %}
-    <a id="header-profile" href="{{ url_for('login') }}" title="Log in">
-      <svg id="header-avatar" viewBox="0 0 200 200" aria-hidden="true">
-        {% include "_avatar.html" %}
-      </svg>
-      <span id="header-username">Hi @guest</span>
-    </a>
-    {% endif %}
-    {% if request.endpoint != 'home' %}
-    <a id="header-logo" href="{{ url_for('home') }}">Vellora</a>
-    {% endif %}
-    <nav id="main-nav" aria-label="Main">
-      <a id="nav-artists" href="{{ url_for('home') }}#artists"{% if request.endpoint == 'artist_page' %} aria-current="true"{% endif %}>Artists</a>
-      {% if g.user %}
-      {% if g.user['is_admin'] %}
-      <a id="nav-admin" href="{{ url_for('admin') }}"{% if request.endpoint == 'admin' %} aria-current="page"{% endif %}>Admin</a>
-      {% endif %}
-      <form id="logout-form" method="post" action="{{ url_for('logout') }}">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <button id="nav-logout" type="submit">Logout</button>
-      </form>
-      {% else %}
-      <a id="nav-register" href="{{ url_for('register') }}"{% if request.endpoint == 'register' %} aria-current="page"{% endif %}>Sign up</a>
-      <a id="nav-login" href="{{ url_for('login') }}"{% if request.endpoint == 'login' %} aria-current="page"{% endif %}>Login</a>
-      {% endif %}
-    </nav>
+    <div class="header-row">
+      <a id="header-logo" href="{{ url_for('home') }}">Vellora</a>
+      <nav id="main-nav" aria-label="Main">
+        <button id="nav-menu" type="button" popovertarget="nav-links">Menu</button>
+        <div id="nav-links" class="menu" popover>
+          <a href="{{ url_for('home') }}#frames">Frames</a>
+          <a href="{{ url_for('home') }}#artists"{% if request.endpoint == 'artist_page' %} aria-current="true"{% endif %}>Artists</a>
+          <a href="{{ url_for('sell_art') }}"{% if request.endpoint == 'sell_art' %} aria-current="page"{% endif %}>Sell</a>
+          {% if g.user and g.user['is_admin'] %}
+          <a id="nav-admin" href="{{ url_for('admin') }}"{% if request.endpoint == 'admin' %} aria-current="page"{% endif %}>Admin</a>
+          {% endif %}
+        </div>
+        {% if g.user %}
+        <button id="header-profile" type="button" popovertarget="user-menu">
+          {% if g.user['photo'] %}
+          <img id="header-avatar" src="{{ url_for('profile_photo', user_id=g.user['id'], v=g.user['photo'][:8]) }}" alt="">
+          {% else %}
+          <svg id="header-avatar" viewBox="0 0 200 200" aria-hidden="true">
+            {% include "_avatar.html" %}
+          </svg>
+          {% endif %}
+          <span id="header-username">Hi @{{ g.user['name'] }}</span>
+          <svg id="header-arrow" viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.75"/></svg>
+        </button>
+        <div id="user-menu" class="menu" popover>
+          <a href="{{ url_for('account') }}"{% if request.endpoint == 'account' %} aria-current="page"{% endif %}>My profile</a>
+          <form id="logout-form" method="post" action="{{ url_for('logout') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button id="nav-logout" type="submit">Logout</button>
+          </form>
+        </div>
+        {% else %}
+        <a id="header-profile" class="is-guest" href="{{ url_for('login') }}" title="Log in">
+          <svg id="header-avatar" viewBox="0 0 200 200" aria-hidden="true">
+            {% include "_avatar.html" %}
+          </svg>
+          <span id="header-username">Hi @guest</span>
+        </a>
+        <a id="nav-register" href="{{ url_for('register') }}"{% if request.endpoint == 'register' %} aria-current="page"{% endif %}>Sign up</a>
+        <a id="nav-login" href="{{ url_for('login') }}"{% if request.endpoint == 'login' %} aria-current="page"{% endif %}>Login</a>
+        {% endif %}
+      </nav>
+    </div>
   </header>
 
   <main id="main-content">
@@ -52,6 +62,15 @@
     <p id="footer-text">&copy; Vellora</p>
   </footer>
 
+  <script>
+    // Close a header menu after choosing a link, since some links stay on the same page
+    document.querySelectorAll(".menu a").forEach(function (link) {
+      link.addEventListener("click", function () {
+        const menu = link.closest(".menu");
+        if (menu.matches(":popover-open")) menu.hidePopover();
+      });
+    });
+  </script>
 {% block scripts %}{% endblock %}
 </body>
 </html>
