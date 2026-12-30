@@ -16,6 +16,8 @@ from werkzeug.security import check_password_hash, generate_password_hash
 from artists import ARTISTS
 
 MIN_PASSWORD_LENGTH = 8
+MEDIUMS = ["Acrylic", "Oil", "Watercolour", "Digital", "Sketch", "Mixed media", "Other"]
+MAX_PRICE = 1_000_000_000  # rupees
 
 app = Flask(__name__)
 instance = Path(app.instance_path)
@@ -100,11 +102,28 @@ def init_db():
                 created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             )"""
         )
+        db.execute(
+            """CREATE TABLE IF NOT EXISTS submissions (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                artist_name TEXT NOT NULL,
+                email TEXT NOT NULL,
+                portfolio TEXT NOT NULL,
+                title TEXT NOT NULL,
+                medium TEXT NOT NULL,
+                dimensions TEXT NOT NULL,
+                price INTEGER NOT NULL,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )"""
+        )
         db.execute("CREATE UNIQUE INDEX IF NOT EXISTS users_google_sub ON users (google_sub)")
         db.commit()
 
 
 init_db()
+
+
+def valid_email(email):
+    return len(email) <= 254 and re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email)
 
 
 # ---------- Accounts ----------
@@ -144,7 +163,7 @@ def register():
         error = "Fill in every field."
     elif len(name) > 80:
         error = "Use a name with 80 characters or fewer."
-    elif len(email) > 254 or not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+    elif not valid_email(email):
         error = "Enter a valid email address."
     elif len(password) < MIN_PASSWORD_LENGTH:
         error = f"Use a password with at least {MIN_PASSWORD_LENGTH} characters."
@@ -270,15 +289,24 @@ def logout():
     return redirect(url_for("home"))
 
 
-@app.route("/account")
-def account():
-    if not g.user:
-        return redirect(url_for("login"))
+def account_page(form=None, error=None):
+    """The profile, with the form for selling an artwork below it."""
     user = get_db().execute(
         "SELECT name, email, date(created_at) AS joined FROM users WHERE id = ?",
         (g.user["id"],),
     ).fetchone()
-    return render_template("account.html", user=user)
+    if form is None:
+        form = {"artist_name": user["name"], "email": user["email"]}
+    return render_template(
+        "account.html", user=user, form=form, error=error, mediums=MEDIUMS, max_price=MAX_PRICE
+    )
+
+
+@app.route("/account")
+def account():
+    if not g.user:
+        return redirect(url_for("login"))
+    return account_page()
 
 
 @app.route("/admin")
@@ -300,7 +328,10 @@ def admin():
            FROM logins JOIN users ON users.id = logins.user_id
            ORDER BY logins.id DESC LIMIT 100"""
     ).fetchall()
-    return render_template("admin.html", users=users, logins=logins)
+    submissions = db.execute(
+        "SELECT *, datetime(created_at, 'localtime') AS at FROM submissions ORDER BY id DESC"
+    ).fetchall()
+    return render_template("admin.html", users=users, logins=logins, submissions=submissions)
 
 
 # ---------- Pages ----------
@@ -308,6 +339,41 @@ def admin():
 @app.route("/")
 def home():
     return render_template("index.html", artists=ARTISTS)
+
+
+@app.route("/sell-art", methods=["GET", "POST"])
+def sell_art():
+    if not g.user:
+        return redirect(url_for("login"))
+    if request.method == "GET":
+        return redirect(url_for("account", _anchor="sell-art"))
+
+    limits = {"artist_name": 80, "email": 254, "portfolio": 300, "title": 150,
+              "medium": 20, "dimensions": 100, "price": 10}
+    form = {field: request.form.get(field, "").strip() for field in limits}
+
+    error = None
+    if not all(value for field, value in form.items() if field != "portfolio"):
+        error = "Fill in every field except the optional link."
+    elif any(len(form[field]) > limit for field, limit in limits.items()):
+        error = "One of your answers is too long."
+    elif not valid_email(form["email"]):
+        error = "Enter a valid email address."
+    elif form["medium"] not in MEDIUMS:
+        error = "Choose a medium from the list."
+    elif not re.fullmatch(r"[0-9]+", form["price"]) or not 1 <= int(form["price"]) <= MAX_PRICE:
+        error = "Enter the price as a whole number of rupees, such as 5000."
+    if error:
+        return account_page(form, error), 400
+
+    with get_db() as db:
+        db.execute(
+            """INSERT INTO submissions (artist_name, email, portfolio, title, medium, dimensions, price)
+               VALUES (:artist_name, :email, :portfolio, :title, :medium, :dimensions, :price)""",
+            {**form, "price": int(form["price"])},
+        )
+    flash("Thank you! We've received your artwork details.", "success")
+    return redirect(url_for("account", _anchor="sell-art"))
 
 
 @app.route("/artists/<slug>")
