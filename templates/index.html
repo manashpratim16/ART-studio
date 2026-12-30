@@ -11,8 +11,20 @@
       </div>
       <div class="hero-text">
         <h1><span>More than</span> <span>just art</span></h1>
-        <div class="hero-copy">
-          <p>Original art and frames, made to find a place in your world.</p>
+        <div class="hero-copy" data-line="1">
+          <div class="hero-lines">
+            <div class="hero-words">
+              <p>Original art and frames, made to find a place in your world.</p>
+              <p><b>Explore frames</b> that bring your walls to life.</p>
+              <p><b>Sell your artwork</b> to people who’ll love it.</p>
+            </div>
+            <button id="hero-pause" type="button" aria-label="Pause rotating lines" hidden>
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+                <path class="pause-icon" d="M6 4h4v16H6zM14 4h4v16h-4z"/>
+                <path class="play-icon" d="M7 4l13 8-13 8z"/>
+              </svg>
+            </button>
+          </div>
           <div class="btn-row">
             {{ button("Explore Frames", "#frames") }}
             {{ button("Sell Your Art", url_for("sell_art"), outline=true) }}
@@ -64,4 +76,5 @@
 {% endblock %}
 {% block scripts %}
   <script src="{{ url_for('static', filename='smoke.js') }}"></script>
+  <script src="{{ url_for('static', filename='hero.js') }}"></script>
 {% endblock %}
