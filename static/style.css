@@ -54,7 +54,7 @@
   --red: #9c2216;
   --red-dark: #7a1c0e;
   --headline-shade: rgb(110 45 0 / 0.57);
-  --copy-shade: rgb(100 40 0 / 0.72);
+  --copy-shade: rgb(76 32 0 / 0.81);
 
   --display: "Anton", "Arial Narrow", Impact, sans-serif;
   --sans: "DM Sans", system-ui, "Segoe UI", sans-serif;
@@ -1533,7 +1533,12 @@ a:hover > .art-picture img {
   animation-delay: 0.12s;
 }
 
-.hero-copy p {
+/* Rotating lines (see hero.js). They share one grid cell, sized by the longest, so
+   nothing moves when they change. All three stay readable by screen readers. */
+.hero-lines {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
   max-width: min(22rem, var(--clear) - var(--gutter) - 1rem);
   margin: clamp(0.75rem, 3cqh, 1.75rem) 0;
   font-size: clamp(1rem, 1.3cqw, 1.2rem);
@@ -1598,10 +1603,70 @@ a:hover > .art-picture img {
     padding: 0 var(--gutter) 1.5rem;
   }
 
-  .hero-copy p {
+  .hero-lines {
     max-width: 30rem;
     margin: 0.75rem 0 1rem;
   }
+}
+
+.hero-words {
+  display: grid;
+  flex: 1;
+}
+
+.hero-words p {
+  grid-area: 1 / 1;
+  margin: 0;
+  text-wrap: balance;
+  opacity: 0;
+  transition: opacity 0.3s ease-in-out;
+}
+
+.hero-words b {
+  font-weight: 700;
+  color: var(--yellow);
+}
+
+/* The old line fades out first, then the new one fades in */
+.hero-copy[data-line="1"] p:nth-child(1),
+.hero-copy[data-line="2"] p:nth-child(2),
+.hero-copy[data-line="3"] p:nth-child(3) {
+  opacity: 1;
+  transition-delay: 0.3s;
+}
+
+#hero-pause {
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+#hero-pause:not([hidden]) {
+  display: grid;
+}
+
+#hero-pause:not(.is-paused) .play-icon,
+#hero-pause.is-paused .pause-icon {
+  display: none;
+}
+
+/* Each line points to its button */
+.hero .btn {
+  transition: background-color 0.2s, color 0.2s, transform 0.3s ease-in-out, border-color 0.3s ease-in-out;
+}
+
+.hero-copy[data-line="2"] .btn:not(.btn-outline) {
+  transform: translateY(-2px);
+}
+
+.hero-copy[data-line="3"] .btn-outline {
+  border-color: var(--yellow);
 }
 
 /* Phones held sideways */
