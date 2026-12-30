@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Admin | Vellora{% endblock %}
+{% block content %}
+    <section id="admin">
+      <h1>Admin</h1>
+
+      <h2>Users ({{ users|length }})</h2>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="Users">
+        <table>
+          <thead><tr><th>Name</th><th>Email</th><th>Joined</th><th>Google</th><th>Logins</th><th>Last login</th></tr></thead>
+          <tbody>
+            {% for user in users %}
+            <tr><td>{{ user.name }}</td><td>{{ user.email }}</td><td>{{ user.joined }}</td><td>{{ "Connected" if user.google else "No" }}</td><td>{{ user.logins }}</td><td>{{ user.last_login or "None recorded" }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <h2>Latest logins</h2>
+      {% if logins %}
+      <div class="table-scroll" tabindex="0" role="region" aria-label="Latest logins">
+        <table>
+          <thead><tr><th>When</th><th>Name</th><th>Email</th><th>Method</th></tr></thead>
+          <tbody>
+            {% for login in logins %}
+            <tr><td>{{ login.at }}</td><td>{{ login.name }}</td><td>{{ login.email }}</td><td>{{ login.method }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p>No logins recorded yet.</p>
+      {% endif %}
+    </section>
+{% endblock %}

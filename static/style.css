@@ -100,8 +100,8 @@ input:focus-visible {
 
 #header-avatar {
   flex: none;
-  width: 40px;
-  height: 40px;
+  width: 30px;
+  height: 30px;
   background: var(--tagline);
   border: 2px solid var(--tagline);
   border-radius: 50%;
@@ -229,6 +229,39 @@ body:has(.auth) #site-footer {
   color: var(--tagline);
 }
 
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin: 1.25rem 0;
+  color: var(--soft);
+}
+
+.auth-divider::before,
+.auth-divider::after {
+  content: "";
+  flex: 1;
+  border-top: 1px solid var(--card-border);
+}
+
+.auth-panel .google-button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.65rem 1rem;
+  color: var(--text);
+  text-decoration: none;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  transition: border-color 0.2s;
+}
+
+.auth-panel .google-button:hover {
+  border-color: var(--tagline);
+}
+
 .auth-panel .form-error,
 .auth-panel .form-success {
   margin: 0 0 1.25rem;
@@ -302,6 +335,46 @@ body:has(.auth) #site-footer {
   .auth-art {
     display: none;
   }
+}
+
+/* Admin */
+#admin {
+  max-width: var(--width);
+  margin: 0 auto;
+  padding: 2rem 1.5rem;
+}
+
+#admin h1,
+#admin h2 {
+  color: var(--tagline);
+}
+
+.table-scroll {
+  overflow-x: auto;
+  margin-bottom: 2.5rem;
+  border: 1px solid var(--card-border);
+  border-radius: 8px;
+}
+
+#admin table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+#admin th,
+#admin td {
+  padding: 0.6rem 1rem;
+  text-align: left;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--card-border);
+}
+
+#admin th {
+  color: var(--gold);
+}
+
+#admin tbody tr:last-child td {
+  border-bottom: 0;
 }
 
 /* Account */
