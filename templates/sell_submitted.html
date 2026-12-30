@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Artwork submitted | Vellora{% endblock %}
+{% block content %}
+    <div class="sell-page sell-success">
+      <header class="sell-opening">
+        <h1>Thank you, {{ artwork.artist_name }}</h1>
+        <p>We’ve received “{{ artwork.title }}”.</p>
+      </header>
+      <section class="sell-card">
+        {% if artwork.image %}
+        <img src="{{ url_for('artwork_photo', submission_id=artwork.id) }}" alt="{{ artwork.title }}">
+        {% endif %}
+        <div>
+          <h2>What happens next</h2>
+          <ol>
+            <li>We look at your artwork and its details.</li>
+            <li>We reply to <strong>{{ artwork.email }}</strong> within {{ review_days }} days.</li>
+            <li>If your artwork sells, we pay you by {{ payout }} after our {{ commission }}% commission.</li>
+          </ol>
+          <div class="sell-buttons">
+            <a class="button" href="{{ url_for('account') }}">View your artworks</a>
+            <a class="sell-quiet" href="{{ url_for('sell_art') }}">Submit another</a>
+          </div>
+        </div>
+      </section>
+    </div>
+{% endblock %}

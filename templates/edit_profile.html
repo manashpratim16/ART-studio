@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Edit profile | Vellora{% endblock %}
+{% block body_class %}paper{% endblock %}
+{% macro row(name, label, hint="") %}
+        <div class="sell-field">
+          <label for="edit-{{ name }}">{{ label }}</label>
+          {% if hint %}<p class="sell-hint" id="edit-{{ name }}-hint">{{ hint }}</p>{% endif %}
+          {{ caller() }}
+          {% if errors[name] %}<p class="sell-error" id="edit-{{ name }}-error">{{ errors[name] }}</p>{% endif %}
+        </div>
+{% endmacro %}
+{% macro about(name, hint=true) %}aria-describedby="{% if hint %}edit-{{ name }}-hint{% endif %} edit-{{ name }}-error"{% if errors[name] %} aria-invalid="true"{% endif %}{% endmacro %}
+{% block content %}
+    <div class="sell-page edit-profile">
+      <h1>Edit profile</h1>
+      {% for category, message in get_flashed_messages(with_categories=true) %}<p class="sell-notice sell-notice-{{ category }}" role="alert">{{ message }}</p>{% endfor %}
+      {% if errors %}<p class="sell-notice sell-notice-error" role="alert">Your profile wasn’t saved. Please check the fields marked below.</p>{% endif %}
+      <form class="sell-card" method="post" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {% call row("photo", "Profile photo", "JPG, PNG or WebP, up to " ~ max_photo_mb ~ " MB. An upright portrait works best.") %}<input id="edit-photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" {{ about("photo") }}>{% endcall %}
+        {% if g.user.photo %}
+        <label class="edit-remove"><input name="remove_photo" type="checkbox" value="yes"> Remove my current photo</label>
+        {% endif %}
+        {% call row("name", "Name") %}<input id="edit-name" name="name" type="text" autocomplete="name" maxlength="80" value="{{ form.name }}" required {{ about("name", false) }}>{% endcall %}
+        {% call row("bio", "Short bio (optional)", "Up to 300 characters.") %}<textarea id="edit-bio" name="bio" rows="4" maxlength="300" {{ about("bio") }}>{{ form.bio }}</textarea>{% endcall %}
+        {% call row("location", "Location (optional)", "Such as your city.") %}<input id="edit-location" name="location" type="text" maxlength="80" value="{{ form.location }}" {{ about("location") }}>{% endcall %}
+        {% call row("instagram", "Instagram (optional)", "Your username, such as @yourname.") %}<input id="edit-instagram" name="instagram" type="text" autocapitalize="none" spellcheck="false" maxlength="100" value="{{ form.instagram }}" {{ about("instagram") }}>{% endcall %}
+        {% call row("website", "Website (optional)", "Such as https://example.com.") %}<input id="edit-website" name="website" type="text" inputmode="url" autocapitalize="none" spellcheck="false" maxlength="200" value="{{ form.website }}" {{ about("website") }}>{% endcall %}
+        <p class="sell-hint">Visitors can see these details once one of your artworks has been approved. Your email is never shown.</p>
+        <div class="btn-row">
+          <button class="btn" type="submit">Save profile</button>
+          <a class="btn btn-outline" href="{{ url_for('account') }}">Cancel</a>
+        </div>
+      </form>
+    </div>
+{% endblock %}

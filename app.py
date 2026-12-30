@@ -2,14 +2,18 @@ import json
 import re
 import secrets
 import sqlite3
-from datetime import timedelta
+from datetime import date, timedelta
 from pathlib import Path
 
 from authlib.common.errors import AuthlibBaseError
 from authlib.integrations.flask_client import OAuth
-from flask import Flask, abort, flash, g, redirect, render_template, request, session, url_for
+from flask import (
+    Flask, abort, flash, g, redirect, render_template, request, send_from_directory, session, url_for
+)
 from flask_wtf import CSRFProtect
+from flask_wtf.csrf import CSRFError
 from joserfc.errors import JoseError
+from PIL import Image, ImageOps
 from requests import RequestException
 from werkzeug.security import check_password_hash, generate_password_hash
 
@@ -18,6 +22,17 @@ from artists import ARTISTS
 MIN_PASSWORD_LENGTH = 8
 MEDIUMS = ["Acrylic", "Oil", "Watercolour", "Digital", "Sketch", "Mixed media", "Other"]
 MAX_PRICE = 1_000_000_000  # rupees
+MAX_PHOTO_MB = 10
+
+# An admin sets the status. Only artworks in PUBLIC_STATUSES are shown to visitors.
+STATUSES = {"review": "Under review", "available": "Available", "sold": "Sold"}
+PUBLIC_STATUSES = ("available", "sold")
+
+# What artists are promised on the Sell Your Art pages
+COMMISSION_PERCENT = 10
+REVIEW_DAYS = 3
+PAYOUT_METHOD = "UPI"
+MAX_PHOTO_PIXELS = 60_000_000  # a small file can still unpack into a huge picture
 
 app = Flask(__name__)
 instance = Path(app.instance_path)
@@ -35,10 +50,25 @@ def load_secret_key():
 app.config.update(
     SECRET_KEY=load_secret_key(),
     DATABASE=str(instance / "vellora.db"),
+    UPLOADS=str(instance / "uploads"),
     SESSION_COOKIE_SAMESITE="Lax",
     PERMANENT_SESSION_LIFETIME=timedelta(days=30),
     MAX_CONTENT_LENGTH=64 * 1024,
+    WTF_CSRF_TIME_LIMIT=None,  # tokens last as long as the login, so a slow form still sends
 )
+
+
+PHOTO_FORMS = ("sell_art", "edit_profile")
+
+
+@app.before_request
+def allow_photo_upload():
+    """Accept a larger form for photos. This must run before CSRFProtect reads the form."""
+    if request.endpoint in PHOTO_FORMS and "user_id" in session:
+        # Above the photo limit, so slightly large photos get a helpful message
+        request.max_content_length = 3 * MAX_PHOTO_MB * 1024 * 1024
+
+
 CSRFProtect(app)  # every POST form must include csrf_token()
 
 
@@ -115,6 +145,19 @@ def init_db():
                 created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             )"""
         )
+        if "user_id" not in [row["name"] for row in db.execute("PRAGMA table_info(submissions)")]:
+            db.execute("ALTER TABLE submissions ADD COLUMN user_id INTEGER REFERENCES users (id)")
+        columns = [row["name"] for row in db.execute("PRAGMA table_info(submissions)")]
+        for column, kind in (("image", "TEXT"), ("year", "INTEGER"), ("description", "TEXT"),
+                             ("rights_confirmed", "INTEGER NOT NULL DEFAULT 0"),
+                             ("status", "TEXT NOT NULL DEFAULT 'review'"),
+                             ("image_width", "INTEGER"), ("image_height", "INTEGER")):
+            if column not in columns:
+                db.execute(f"ALTER TABLE submissions ADD COLUMN {column} {kind}")
+        columns = [row["name"] for row in db.execute("PRAGMA table_info(users)")]
+        for column in ("bio", "location", "instagram", "website", "photo"):
+            if column not in columns:
+                db.execute(f"ALTER TABLE users ADD COLUMN {column} TEXT")
         db.execute("CREATE UNIQUE INDEX IF NOT EXISTS users_google_sub ON users (google_sub)")
         db.commit()
 
@@ -133,17 +176,19 @@ def load_user():
     g.user = None
     if "user_id" in session:
         g.user = get_db().execute(
-            "SELECT id, name, is_admin FROM users WHERE id = ?", (session["user_id"],)
+            "SELECT id, name, is_admin, photo FROM users WHERE id = ?", (session["user_id"],)
         ).fetchone()
 
 
 def start_session(user_id, method):
-    """Log the user in and add it to the login history."""
+    """Log the user in, add it to the login history and return the page to show next."""
     with get_db() as db:
         db.execute("INSERT INTO logins (user_id, method) VALUES (?, ?)", (user_id, method))
+    next_page = "sell_art" if session.get("wants_to_sell") else "account"
     session.clear()
     session["user_id"] = user_id
     session.permanent = True  # stay logged in after the browser closes
+    return redirect(url_for(next_page))
 
 
 @app.route("/register", methods=["GET", "POST"])
@@ -210,8 +255,7 @@ def login():
                     "UPDATE users SET google_sub = ? WHERE id = ? AND google_sub IS NULL",
                     (link["sub"], user["id"]),
                 )
-        start_session(user["id"], "Password")
-        return redirect(url_for("account"))
+        return start_session(user["id"], "Password")
 
     # The same message for both cases, so it doesn't reveal who has an account
     flash("Invalid email or password.", "error")
@@ -254,8 +298,7 @@ def google_callback():
     db = get_db()
     user = db.execute("SELECT id FROM users WHERE google_sub = ?", (sub,)).fetchone()
     if user:
-        start_session(user["id"], "Google")
-        return redirect(url_for("account"))
+        return start_session(user["id"], "Google")
 
     # Sign-up doesn't verify emails, so someone else could have registered this
     # one. Connect the two only after a login with that account's password.
@@ -279,8 +322,7 @@ def google_callback():
             ).lastrowid
     except sqlite3.IntegrityError:  # the same person finished twice at once
         return google_failed()
-    start_session(user_id, "Google")
-    return redirect(url_for("account"))
+    return start_session(user_id, "Google")
 
 
 @app.post("/logout")
@@ -289,16 +331,39 @@ def logout():
     return redirect(url_for("home"))
 
 
-def account_page(form=None, error=None):
-    """The profile, with the form for selling an artwork below it."""
-    user = get_db().execute(
-        "SELECT name, email, date(created_at) AS joined FROM users WHERE id = ?",
-        (g.user["id"],),
+# ---------- Profiles ----------
+
+def profile_page(user_id, owner):
+    """A profile as its owner sees it, or as visitors do. Visitors get public details only."""
+    db = get_db()
+    person = db.execute(
+        """SELECT id, name, email, bio, location, instagram, website, photo,
+                  date(created_at, 'localtime') AS joined, google_sub IS NOT NULL AS google
+           FROM users WHERE id = ?""",
+        (user_id,),
     ).fetchone()
-    if form is None:
-        form = {"artist_name": user["name"], "email": user["email"]}
+    artworks = db.execute(
+        "SELECT * FROM submissions WHERE user_id = ? ORDER BY id DESC", (user_id,)
+    ).fetchall()
+    public = [item for item in artworks if item["status"] in PUBLIC_STATUSES]
+    if not owner:
+        artworks = public
+    if not person or not (owner or public):
+        abort(404)  # nobody has a public page until one of their artworks is approved
+
+    counts = {status: sum(item["status"] == status for item in artworks) for status in STATUSES}
+    showing = request.args.get("show")
+    if not counts.get(showing):
+        showing = None
+    words = person["name"].split()
     return render_template(
-        "account.html", user=user, form=form, error=error, mediums=MEDIUMS, max_price=MAX_PRICE
+        "profile.html", person=person, owner=owner, public=bool(public), counts=counts,
+        total=len(artworks), showing=showing, statuses=STATUSES,
+        used_statuses=[status for status in STATUSES if counts[status]],
+        artworks=[item for item in artworks if showing in (None, item["status"])],
+        # In letters, for sizing the headline; M and W are wider than the rest
+        longest_word=max(len(word) + 0.35 * sum(word.upper().count(x) for x in "MW") for word in words),
+        initials="".join(word[0] for word in (words[:1] + words[1:][-1:])).upper(),
     )
 
 
@@ -306,7 +371,97 @@ def account_page(form=None, error=None):
 def account():
     if not g.user:
         return redirect(url_for("login"))
-    return account_page()
+    return profile_page(g.user["id"], owner=True)
+
+
+@app.route("/profile/<int:user_id>")
+def public_profile(user_id):
+    return profile_page(user_id, owner=False)
+
+
+@app.route("/profile/<int:user_id>/photo")
+def profile_photo(user_id):
+    person = get_db().execute(
+        """SELECT photo, EXISTS (SELECT 1 FROM submissions WHERE user_id = users.id
+                                 AND status IN ('available', 'sold')) AS public
+           FROM users WHERE id = ?""",
+        (user_id,),
+    ).fetchone()
+    owner = g.user and g.user["id"] == user_id
+    if not person or not person["photo"] or not (person["public"] or owner):
+        abort(404)
+    return send_photo(person["photo"])
+
+
+PROFILE_LIMITS = {"name": 80, "bio": 300, "location": 80, "instagram": 100, "website": 200}
+
+
+@app.route("/account/edit", methods=["GET", "POST"])
+def edit_profile():
+    if not g.user:
+        return redirect(url_for("login"))
+    db = get_db()
+    if request.method == "GET":
+        row = db.execute(
+            "SELECT name, bio, location, instagram, website FROM users WHERE id = ?", (g.user["id"],)
+        ).fetchone()
+        form = {field: row[field] or "" for field in PROFILE_LIMITS}
+        return render_template("edit_profile.html", form=form, errors={}, max_photo_mb=MAX_PHOTO_MB)
+
+    form = {field: request.form.get(field, "").strip() for field in PROFILE_LIMITS}
+    form["bio"] = form["bio"].replace("\r\n", "\n")
+    # Accept a full Instagram link as well as a username
+    form["instagram"] = re.sub(
+        r"^(https?://)?(www\.)?instagram\.com/|^@|[/?].*$", "", form["instagram"], flags=re.IGNORECASE
+    ) if "instagram.com" in form["instagram"].lower() else form["instagram"].removeprefix("@")
+    if form["website"] and "://" not in form["website"]:
+        form["website"] = f"https://{form['website']}"
+
+    errors = {
+        field: f"Use {limit} characters or fewer."
+        for field, limit in PROFILE_LIMITS.items() if len(form[field]) > limit
+    }
+    if not form["name"]:
+        errors["name"] = "Enter your name."
+    if form["instagram"] and not re.fullmatch(r"[A-Za-z0-9._]{1,30}", form["instagram"]):
+        errors["instagram"] = "Enter an Instagram username, such as @yourname."
+    if form["website"] and not re.fullmatch(r"https?://[^\s/@]+\.[^\s/@]+(/\S*)?", form["website"]):
+        errors["website"] = "Enter a web address, such as https://example.com."
+    upload = request.files.get("photo")
+    photo = None
+    if upload and upload.filename:
+        photo, photo_error = check_photo(upload)
+        if photo_error:
+            errors["photo"] = photo_error
+    if errors:
+        page = render_template(
+            "edit_profile.html", form=form, errors=errors, max_photo_mb=MAX_PHOTO_MB
+        )
+        return page, 400
+
+    old = g.user["photo"]
+    new = old
+    path = None
+    if photo:
+        path = save_photo(photo)
+        new = path.name
+    elif request.form.get("remove_photo"):
+        new = None
+    try:
+        with db:
+            db.execute(
+                """UPDATE users SET name = :name, bio = :bio, location = :location,
+                   instagram = :instagram, website = :website, photo = :photo WHERE id = :id""",
+                {**form, "photo": new, "id": g.user["id"]},
+            )
+    except Exception:
+        if path:
+            path.unlink(missing_ok=True)
+        raise
+    if old and old != new:
+        (Path(app.config["UPLOADS"]) / old).unlink(missing_ok=True)
+    flash("Your profile is saved.", "success")
+    return redirect(url_for("account"))
 
 
 @app.route("/admin")
@@ -331,49 +486,227 @@ def admin():
     submissions = db.execute(
         "SELECT *, datetime(created_at, 'localtime') AS at FROM submissions ORDER BY id DESC"
     ).fetchall()
-    return render_template("admin.html", users=users, logins=logins, submissions=submissions)
+    return render_template(
+        "admin.html", users=users, logins=logins, submissions=submissions, statuses=STATUSES
+    )
+
+
+@app.post("/admin/submissions/<int:submission_id>/status")
+def set_status(submission_id):
+    if not g.user or not g.user["is_admin"]:
+        abort(404)
+    status = request.form.get("status")
+    if status not in STATUSES:
+        abort(400)
+    with get_db() as db:
+        db.execute("UPDATE submissions SET status = ? WHERE id = ?", (status, submission_id))
+    return redirect(url_for("admin", _anchor="submissions"))
 
 
 # ---------- Pages ----------
 
 @app.route("/")
 def home():
-    return render_template("index.html", artists=ARTISTS)
+    frames = get_db().execute(
+        """SELECT submissions.*, users.name AS artist
+           FROM submissions JOIN users ON users.id = submissions.user_id
+           WHERE status = 'available' AND image IS NOT NULL
+           ORDER BY submissions.id DESC LIMIT 3"""
+    ).fetchall()
+    return render_template(
+        "index.html", artists=ARTISTS, frames=frames, statuses=STATUSES,
+        commission=COMMISSION_PERCENT, review_days=REVIEW_DAYS, payout=PAYOUT_METHOD,
+    )
+
+
+def read_photo(upload):
+    """Return the uploaded photo as a clean picture, or None if it isn't a usable one."""
+    try:
+        with Image.open(upload.stream, formats=["JPEG", "PNG", "WEBP"]) as photo:
+            if photo.width * photo.height > MAX_PHOTO_PIXELS:
+                return None
+            photo.draft("RGB", (1600, 1600))  # large JPEGs load with less memory
+            photo = ImageOps.exif_transpose(photo)  # turn phone photos the right way up
+            photo.thumbnail((1600, 1600))
+            photo = photo.convert("RGBA")
+    except (OSError, ValueError, SyntaxError, Image.DecompressionBombError):
+        return None
+    # A new picture leaves out hidden details, such as where a photo was taken
+    clean = Image.new("RGB", photo.size, "white")
+    clean.paste(photo, mask=photo.getchannel("A"))
+    return clean
+
+
+def wants_json():
+    """sell.js asks for JSON, so the page and everything typed in it can stay open."""
+    return request.accept_mimetypes.best == "application/json"
+
+
+@app.errorhandler(413)
+def form_too_large(error):
+    if request.endpoint not in PHOTO_FORMS:
+        return error
+    if "user_id" not in session:  # only logged-in people get the larger limit
+        return ({"logged_out": True}, 401) if wants_json() else redirect(url_for("login"))
+    message = f"Choose a photo smaller than {MAX_PHOTO_MB} MB."
+    if wants_json():
+        return {"errors": {"photo": message}}, 413
+    flash(f"That photo is too large. {message}", "error")
+    return redirect(url_for(request.endpoint))
+
+
+@app.errorhandler(CSRFError)
+def form_expired(error):
+    """The security token stops matching when someone logs out in another tab."""
+    if request.endpoint == "sell_art" and wants_json():
+        return {"logged_out": True}, 401
+    return error
+
+
+@app.route("/artworks/<int:submission_id>/photo")
+def artwork_photo(submission_id):
+    """Show approved photos to everyone, and others only to the sender and admins."""
+    item = get_db().execute(
+        "SELECT user_id, image, status FROM submissions WHERE id = ?", (submission_id,)
+    ).fetchone()
+    if not item or not item["image"]:
+        abort(404)
+    allowed = g.user and (g.user["is_admin"] or g.user["id"] == item["user_id"])
+    if item["status"] not in PUBLIC_STATUSES and not allowed:
+        abort(404)
+    return send_photo(item["image"])
+
+
+def send_photo(name):
+    response = send_from_directory(app.config["UPLOADS"], name, mimetype="image/jpeg")
+    response.headers["Cache-Control"] = "private, no-cache"
+    return response
+
+
+def save_photo(photo):
+    """Save a checked picture under our own random name, so the uploaded name is never used."""
+    path = Path(app.config["UPLOADS"]) / f"{secrets.token_hex(16)}.jpg"
+    path.parent.mkdir(exist_ok=True)
+    try:
+        photo.save(path, "JPEG", quality=85)
+    except Exception:
+        path.unlink(missing_ok=True)
+        raise
+    return path
+
+
+SELL_LIMITS = {
+    "title": 150, "medium": 20, "dimensions": 100, "year": 4, "price": 15, "description": 2000,
+    "artist_name": 80, "email": 254, "portfolio": 300, "rights": 3,
+}
+SELL_REQUIRED = {
+    "title": "Enter a title.",
+    "medium": "Choose a medium.",
+    "dimensions": "Enter the size, such as 60 × 90 cm.",
+    "description": "Add a short description.",
+    "artist_name": "Enter your artist name.",
+}
+
+
+def sell_errors(form):
+    """Check the text fields. sell.js has the same rules, so change both together."""
+    errors = {field: message for field, message in SELL_REQUIRED.items() if not form[field]}
+    if form["medium"] and form["medium"] not in MEDIUMS:
+        errors["medium"] = "Choose a medium from the list."
+    if not re.fullmatch(r"[0-9]{4}", form["year"]) or not 1000 <= int(form["year"]) <= date.today().year:
+        errors["year"] = f"Enter a 4-digit year, up to {date.today().year}."
+    if not re.fullmatch(r"[0-9]{1,10}", form["price"]) or not 1 <= int(form["price"]) <= MAX_PRICE:
+        errors["price"] = "Enter a whole number of rupees, such as 25000."
+    if not valid_email(form["email"]):
+        errors["email"] = "Enter a valid email address, such as name@example.com."
+    if form["rights"] != "yes":
+        errors["rights"] = "Tick this box to confirm the artwork is yours to sell."
+    for field, limit in SELL_LIMITS.items():
+        if field not in errors and len(form[field]) > limit:
+            errors[field] = f"Use {limit} characters or fewer."
+    return errors
+
+
+def check_photo(upload):
+    """Return the picture and an error message; one of them is always None."""
+    if not upload or not upload.filename:
+        return None, "Add a photo of your artwork."
+    if upload.stream.seek(0, 2) > MAX_PHOTO_MB * 1024 * 1024:
+        return None, f"Choose a photo smaller than {MAX_PHOTO_MB} MB."
+    upload.stream.seek(0)
+    photo = read_photo(upload)
+    if photo is None:
+        return None, "That photo couldn't be read. Use a JPG, PNG or WebP photo."
+    return photo, None
+
+
+def sell_page(form, errors):
+    return render_template(
+        "sell_art.html", form=form, errors=errors, mediums=MEDIUMS, max_price=MAX_PRICE,
+        max_photo_mb=MAX_PHOTO_MB, this_year=date.today().year,
+        commission=COMMISSION_PERCENT, review_days=REVIEW_DAYS, payout=PAYOUT_METHOD,
+    )
 
 
 @app.route("/sell-art", methods=["GET", "POST"])
 def sell_art():
     if not g.user:
+        if wants_json():
+            return {"logged_out": True}, 401
+        session["wants_to_sell"] = True  # come back here after logging in
         return redirect(url_for("login"))
     if request.method == "GET":
-        return redirect(url_for("account", _anchor="sell-art"))
+        user = get_db().execute(
+            "SELECT name AS artist_name, email FROM users WHERE id = ?", (g.user["id"],)
+        ).fetchone()
+        return sell_page(dict(user), {})
 
-    limits = {"artist_name": 80, "email": 254, "portfolio": 300, "title": 150,
-              "medium": 20, "dimensions": 100, "price": 10}
-    form = {field: request.form.get(field, "").strip() for field in limits}
+    form = {field: request.form.get(field, "").strip() for field in SELL_LIMITS}
+    form["price"] = re.sub(r"[₹,\s]", "", form["price"])
+    # Browsers count a line break as one character but send it as two
+    form["description"] = form["description"].replace("\r\n", "\n")
+    errors = sell_errors(form)
+    photo, photo_error = check_photo(request.files.get("photo"))
+    if photo_error:
+        errors["photo"] = photo_error
+    if errors:
+        return ({"errors": errors} if wants_json() else sell_page(form, errors)), 400
 
-    error = None
-    if not all(value for field, value in form.items() if field != "portfolio"):
-        error = "Fill in every field except the optional link."
-    elif any(len(form[field]) > limit for field, limit in limits.items()):
-        error = "One of your answers is too long."
-    elif not valid_email(form["email"]):
-        error = "Enter a valid email address."
-    elif form["medium"] not in MEDIUMS:
-        error = "Choose a medium from the list."
-    elif not re.fullmatch(r"[0-9]+", form["price"]) or not 1 <= int(form["price"]) <= MAX_PRICE:
-        error = "Enter the price as a whole number of rupees, such as 5000."
-    if error:
-        return account_page(form, error), 400
+    path = save_photo(photo)
+    try:
+        with get_db() as db:
+            db.execute(
+                """INSERT INTO submissions
+                   (artist_name, email, portfolio, title, medium, dimensions, year, price,
+                    description, rights_confirmed, user_id, image, image_width, image_height)
+                   VALUES (:artist_name, :email, :portfolio, :title, :medium, :dimensions, :year,
+                           :price, :description, 1, :user_id, :image, :width, :height)""",
+                {**form, "year": int(form["year"]), "price": int(form["price"]),
+                 "user_id": g.user["id"], "image": path.name, "width": photo.width,
+                 "height": photo.height},
+            )
+    except Exception:
+        path.unlink(missing_ok=True)  # don't keep a photo without its details
+        raise
+    done = url_for("sell_submitted")
+    return {"next": done} if wants_json() else redirect(done)
 
-    with get_db() as db:
-        db.execute(
-            """INSERT INTO submissions (artist_name, email, portfolio, title, medium, dimensions, price)
-               VALUES (:artist_name, :email, :portfolio, :title, :medium, :dimensions, :price)""",
-            {**form, "price": int(form["price"])},
-        )
-    flash("Thank you! We've received your artwork details.", "success")
-    return redirect(url_for("account", _anchor="sell-art"))
+
+@app.route("/sell-art/submitted")
+def sell_submitted():
+    if not g.user:
+        return redirect(url_for("login"))
+    artwork = get_db().execute(
+        """SELECT id, artist_name, email, title, image FROM submissions
+           WHERE user_id = ? ORDER BY id DESC LIMIT 1""",
+        (g.user["id"],),
+    ).fetchone()
+    if not artwork:
+        return redirect(url_for("sell_art"))
+    return render_template(
+        "sell_submitted.html", artwork=artwork,
+        commission=COMMISSION_PERCENT, review_days=REVIEW_DAYS, payout=PAYOUT_METHOD,
+    )
 
 
 @app.route("/artists/<slug>")

@@ -22,7 +22,9 @@ There are no tests, linter or build step.
 
 - `app.py` holds the configuration, database access and every route.
 - Importing `app.py` has side effects: it creates `instance/`, `instance/secret_key` and the `users` table in `instance/vellora.db`. `instance/` is gitignored. The table is made with `CREATE TABLE IF NOT EXISTS`, so changing its columns does not update an existing database.
-- `load_user` runs before every request and sets `g.user` (`id` and `name`, or `None`), which `base.html` uses to choose the header links. Every user has the same profile picture, drawn by `templates/_avatar.html`.
+- `load_user` runs before every request and sets `g.user` (`id` and `name`, or `None`), which `base.html` uses to choose the header links. The header shows the user's photo, or the picture in `templates/_avatar.html`.
+- `submissions.status` is `review`, `available` or `sold`, set on `/admin`. Only the last two are public. `/account` and `/profile/<id>` share `profile_page()`; a profile is public only once it has a public artwork, and visitors must never see emails or artworks under review.
+- Uploaded photos are re-encoded and saved in `instance/uploads/`. The rules in `sell_errors()` are repeated in `static/sell.js`, so change both together.
 - `CSRFProtect` covers the whole app, so every POST form must include `csrf_token()`.
 
 ## Artist content
@@ -39,6 +41,8 @@ Artists are not in the database. They are the `ARTISTS` list in `artists.py`, wh
 ## Templates and styling
 
 - Pages extend `templates/base.html`, which has the blocks `title`, `content` and `scripts`.
-- All styles are in `static/style.css`, with the site colours and width as variables in `:root`.
+- `templates/_components.html` has the shared button, section title and artwork card macros. Pages set `body_class` to `home` or `paper` for the light brand styles (Anton and DM Sans, served from `static/fonts`).
+- The hero headline is sized in CSS to reach the smoke in `hero.png` but never his face, and a soft shade behind the words keeps them readable; check both at several window sizes after changing the text, font or image.
+- All styles are in `static/style.css`, with every colour defined as a variable at the top: a palette, then dark, light and yellow sets that sections pick from. Use the role names (`--page`, `--text`, `--line`, `--button`) in rules, not fixed colours.
 - `static/smoke.js` animates the smoke on the landing page hero with WebGL, and `static/viewer.js` is the full-screen artwork viewer. Both are optional enhancements: without them the still image shows, or the link opens the large picture. Keep those fallbacks working.
 - `first project html.html` and `vellora-all-code.md` are not used by the app. The first is an early static draft and the second is a copy of the code, so make changes in the real source files.

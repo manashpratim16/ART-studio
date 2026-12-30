@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% block title %}Sell your art | Vellora{% endblock %}
+{# One text box with its hint and error. Extra arguments become attributes. #}
+{% macro field(name, label, hint="", optional=false, wide=false) %}
+          <div class="sell-field{% if wide %} sell-wide{% endif %}">
+            <label for="sell-{{ name }}">{{ label }}{% if optional %} <span class="sell-optional">(optional)</span>{% endif %}</label>
+            {% if hint %}<p class="sell-hint" id="sell-{{ name }}-hint">{{ hint }}</p>{% endif %}
+            <input id="sell-{{ name }}" name="{{ name }}" value="{{ form[name] }}" aria-describedby="{% if hint %}sell-{{ name }}-hint {% endif %}sell-{{ name }}-error"{% if not optional %} required{% endif %}{% if errors[name] %} aria-invalid="true"{% endif %}{{ kwargs|xmlattr }}>
+            {{ problem(name) }}
+          </div>
+{% endmacro %}
+{% macro problem(name) %}<p class="sell-error" id="sell-{{ name }}-error" aria-live="polite">{{ errors[name] }}</p>{% endmacro %}
+{% block content %}
+    <div class="sell-page">
+      <header class="sell-opening">
+        <h1>Sell Your Art</h1>
+        <p>Share your work with people who’ll love it. Submit a piece in a few minutes and we’ll reply within {{ review_days }} days.</p>
+      </header>
+
+      <div class="sell-columns">
+        <form id="sell-form" method="post" enctype="multipart/form-data" data-draft="vellora-sell-draft-{{ g.user['id'] }}" data-max-mb="{{ max_photo_mb }}" data-max-price="{{ max_price }}" data-year="{{ this_year }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+          <nav class="sell-progress" aria-label="Form progress">
+            <ol>
+              {% for id, name in [("artwork", "Artwork"), ("details", "Details"), ("about", "About you"), ("review", "Review")] %}
+              <li><a href="#step-{{ id }}"><span class="sell-number" aria-hidden="true">{{ loop.index }}</span>{{ name }}<span class="sell-done visually-hidden"></span></a></li>
+              {% endfor %}
+            </ol>
+          </nav>
+
+          {% for category, message in get_flashed_messages(with_categories=true) %}<p class="sell-notice sell-notice-{{ category }}" role="alert">{{ message }}</p>{% endfor %}
+          {% if errors %}<p class="sell-notice sell-notice-error" role="alert">Please check the fields marked below. Your text is still here, but you’ll need to choose your photo again.</p>{% endif %}
+          <div id="sell-draft" class="sell-notice" hidden>
+            <p>We’ve brought back your saved draft. Photos aren’t saved, so please add yours again.</p>
+            <button type="button" class="sell-quiet" id="sell-clear">Clear draft</button>
+          </div>
+
+          <section class="sell-card" id="step-artwork" aria-labelledby="sell-artwork-title">
+            <h2 id="sell-artwork-title">Artwork</h2>
+            <div class="sell-field">
+              <div id="sell-drop">
+                <input id="sell-photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="sell-photo-hint sell-photo-error" required{% if errors.photo %} aria-invalid="true"{% endif %}>
+                <label for="sell-photo">
+                  <svg viewBox="0 0 48 48" width="44" height="44" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="8" width="38" height="32" rx="3"/><path d="m5 33 11-11 9 9 6-6 12 11"/><circle cx="32" cy="17" r="3"/></svg>
+                  <strong>Add a photo of your artwork</strong>
+                  <span class="sell-drop-help">Drag it here, or click to choose a file</span>
+                </label>
+              </div>
+              <div id="sell-chosen" hidden>
+                <img id="sell-thumb" alt="Your chosen photo">
+                <p id="sell-filename"></p>
+                <div class="sell-buttons">
+                  <button type="button" class="sell-quiet" id="sell-replace">Replace<span class="visually-hidden"> photo</span></button>
+                  <button type="button" class="sell-quiet" id="sell-remove">Remove<span class="visually-hidden"> photo</span></button>
+                </div>
+              </div>
+              {{ problem("photo") }}
+              <p class="sell-hint" id="sell-photo-hint">JPG, PNG or WebP, up to {{ max_photo_mb }} MB. Tip: Use natural light and crop out the background.</p>
+            </div>
+          </section>
+
+          <section class="sell-card" id="step-details" aria-labelledby="sell-details-title">
+            <h2 id="sell-details-title">Details</h2>
+            <div class="sell-grid">
+{{ field("title", "Title", wide=true, type="text", maxlength=150, autocomplete="off") }}
+              <div class="sell-field">
+                <label for="sell-medium">Medium</label>
+                <select id="sell-medium" name="medium" aria-describedby="sell-medium-error" required{% if errors.medium %} aria-invalid="true"{% endif %}>
+                  <option value="">Choose a medium</option>
+                  {% for medium in mediums %}
+                  <option{% if form.medium == medium %} selected{% endif %}>{{ medium }}</option>
+                  {% endfor %}
+                </select>
+                {{ problem("medium") }}
+              </div>
+{{ field("dimensions", "Size", type="text", maxlength=100, placeholder="60 × 90 cm", autocomplete="off") }}
+{{ field("year", "Year made", type="text", inputmode="numeric", maxlength=4, placeholder=this_year, autocomplete="off") }}
+{{ field("price", "Price in ₹", type="text", inputmode="numeric", maxlength=15, placeholder="25,000", autocomplete="off") }}
+              <div class="sell-field sell-wide">
+                <label for="sell-description">Description</label>
+                <p class="sell-hint" id="sell-description-hint">What inspired it, and how did you make it?</p>
+                <textarea id="sell-description" name="description" rows="5" maxlength="2000" aria-describedby="sell-description-hint sell-description-error" required{% if errors.description %} aria-invalid="true"{% endif %}>{{ form.description }}</textarea>
+                {{ problem("description") }}
+              </div>
+            </div>
+          </section>
+
+          <section class="sell-card" id="step-about" aria-labelledby="sell-about-title">
+            <h2 id="sell-about-title">About you</h2>
+            <div class="sell-grid">
+{{ field("artist_name", "Artist name", type="text", maxlength=80, autocomplete="name") }}
+{{ field("email", "Email", type="email", maxlength=254, autocomplete="email") }}
+{{ field("portfolio", "Instagram or portfolio", optional=true, wide=true, type="text", inputmode="url", maxlength=300, placeholder="@yourname or https://…", autocapitalize="none", spellcheck="false") }}
+            </div>
+          </section>
+
+          <section class="sell-card" id="step-review" aria-labelledby="sell-review-title">
+            <h2 id="sell-review-title">Review and submit</h2>
+            <dl id="sell-summary" hidden>
+              {% for name, label in [("photo", "Photo"), ("title", "Title"), ("medium", "Medium"), ("dimensions", "Size"), ("year", "Year made"), ("price", "Price"), ("artist_name", "Artist"), ("email", "Email")] %}
+              <div><dt>{{ label }}</dt><dd data-summary="{{ name }}"></dd></div>
+              {% endfor %}
+            </dl>
+            <ul class="sell-trust">
+              <li><strong>{{ commission }}%</strong> commission when it sells</li>
+              <li><strong>{{ review_days }} days</strong> or less for our reply</li>
+              <li><strong>{{ payout }}</strong> payout to you</li>
+            </ul>
+            <div class="sell-field">
+              <label class="sell-check" for="sell-rights">
+                <input id="sell-rights" name="rights" type="checkbox" value="yes" aria-describedby="sell-rights-error" required{% if form.rights %} checked{% endif %}{% if errors.rights %} aria-invalid="true"{% endif %}>
+                <span>I created this artwork and have the right to sell it</span>
+              </label>
+              {{ problem("rights") }}
+            </div>
+            <p id="sell-failed" class="sell-notice sell-notice-error" role="alert" hidden></p>
+            <button id="sell-submit" class="button" type="submit">Submit my artwork</button>
+            <p class="sell-hint" id="sell-saving" hidden>Your text is saved as a draft on this device as you type.</p>
+          </section>
+        </form>
+
+        <aside id="sell-preview" aria-labelledby="sell-preview-title" hidden>
+          <h2 id="sell-preview-title">Live preview</h2>
+          <article class="sell-listing">
+            <div class="sell-listing-photo">
+              <img id="preview-photo" alt="Your artwork" hidden>
+              <span id="preview-empty">Your photo will hang here</span>
+            </div>
+            <div class="sell-listing-text">
+              <h3 id="preview-title"></h3>
+              <p id="preview-artist"></p>
+              <p id="preview-price"></p>
+            </div>
+          </article>
+        </aside>
+      </div>
+    </div>
+{% endblock %}
+{% block scripts %}
+  <script src="{{ url_for('static', filename='sell.js') }}"></script>
+{% endblock %}
