@@ -4,6 +4,7 @@ import secrets
 import sqlite3
 from datetime import date, timedelta
 from pathlib import Path
+from urllib.parse import urljoin, urlsplit
 
 from authlib.common.errors import AuthlibBaseError
 from authlib.integrations.flask_client import OAuth
@@ -273,10 +274,17 @@ def google_login():
         return redirect(url_for("home"))
     if not google_client:
         return google_failed("Google login isn't set up yet.")
+    # Google only accepts registered addresses, and 127.0.0.1 is not localhost to it.
+    # Move to the registered one first, so the login's session cookie is set there too.
+    callback = url_for("google_callback", _external=True)
+    registered = [
+        uri for uri in google_client.get("redirect_uris", [])
+        if urlsplit(uri).path == url_for("google_callback")
+    ]
+    if registered and callback not in registered:
+        return redirect(urljoin(registered[0], url_for("google_login")))
     try:
-        return oauth.google.authorize_redirect(
-            url_for("google_callback", _external=True), prompt="select_account"
-        )
+        return oauth.google.authorize_redirect(callback, prompt="select_account")
     except (AuthlibBaseError, RequestException):
         app.logger.exception("Could not start Google login")
         return google_failed()

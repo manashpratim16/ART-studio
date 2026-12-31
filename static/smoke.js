@@ -1,7 +1,7 @@
 // Gently moves the cigarette smoke in the hero image.
 // If WebGL is unavailable, the normal still image shows instead.
 (function () {
-  const SPEED = 1;      // 0.5 = half as fast, 2 = twice as fast
+  const SPEED = 2;      // 0.5 = half as fast, 2 = twice as fast
   const STRENGTH = 11;  // how far the smoke sways, in image pixels
 
   const canvas = document.getElementById("hero-smoke");
