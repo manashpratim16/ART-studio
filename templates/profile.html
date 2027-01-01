@@ -1,72 +1,167 @@
 {% extends "base.html" %}
-{% from "_components.html" import artwork_card, button %}
+{% from "_components.html" import avatar, button %}
 {% block title %}{{ person.name }} | Vellora{% endblock %}
 {% block body_class %}paper{% endblock %}
-{% block content %}
-    <div class="profile wrap">
-      {% for category, message in get_flashed_messages(with_categories=true) %}<p class="profile-notice" role="status">{{ message }}</p>{% endfor %}
-      <section class="profile-top">
-        {# The headline shrinks to fit its longest word #}
-        <div class="profile-name"><h1 style="--longest: {{ longest_word }}"{% if person.name|length > 20 %} class="is-long"{% endif %}><span>{{ person.name }}</span></h1></div>
 
-        <div class="profile-portrait">
-          {% if person.photo %}
-          <img src="{{ url_for('profile_photo', user_id=person.id, v=person.photo[:8]) }}" alt="Portrait of {{ person.name }}">
-          {% else %}
-          <span role="img" aria-label="{{ person.name }}">{{ initials }}</span>
-          {% endif %}
-        </div>
+{# A link to this same page, owner or public, with other options #}
+{% macro here() %}{{ url_for(request.endpoint, **dict(request.view_args, **kwargs)) }}#gallery{% endmacro %}
 
-        <div class="profile-info">
-          {% if person.bio %}<p class="profile-bio">{{ person.bio }}</p>{% endif %}
-          {% if person.location %}<p>{{ person.location }}</p>{% endif %}
-          {% if person.instagram or person.website %}
+{% macro price(item) %}₹{{ "{:,}".format(item.price) }}{% endmacro %}
+
+{% macro social_links() %}
           <ul class="profile-links">
             {% if person.instagram %}<li><a href="https://www.instagram.com/{{ person.instagram }}/" rel="nofollow ugc noopener">Instagram</a></li>{% endif %}
             {% if person.website %}<li><a href="{{ person.website }}" rel="nofollow ugc noopener">Website</a></li>{% endif %}
           </ul>
-          {% endif %}
-          {% if owner %}
-          <div class="btn-row">
-            {{ button("Upload artwork", url_for("sell_art")) }}
-            {{ button("Edit profile", url_for("edit_profile"), outline=true) }}
+{% endmacro %}
+
+{% macro gallery_card(item) %}
+          <li class="gallery-card">
+            {% if item.image %}
+            <a class="gallery-link" href="{{ url_for('artwork_photo', submission_id=item.id) }}">
+              <span class="art-picture">
+                <img src="{{ url_for('artwork_photo', submission_id=item.id) }}"{% if item.image_width %} width="{{ item.image_width }}" height="{{ item.image_height }}"{% endif %} alt="{{ item.title }}, {{ item.medium|lower }}" loading="lazy">
+                <span class="gallery-view" aria-hidden="true">View</span>
+              </span>
+              <h3>{{ item.title }}</h3>
+            </a>
+            {% else %}
+            <span class="art-picture"><span class="art-no-picture">No photo</span></span>
+            <h3>{{ item.title }}</h3>
+            {% endif %}
+            <p>{{ item.medium }}, {{ item.dimensions }}</p>
+            <p class="gallery-facts">
+              <span>{{ price(item) }}</span>
+              {% if item.status != "available" %}<span class="badge badge-{{ item.status }}">{{ statuses[item.status] }}</span>{% endif %}
+            </p>
+            {% if owner and item.image and item.status in public_statuses %}
+            {% set chosen = featured and featured.id == item.id %}
+            <form method="post" action="{{ url_for('set_featured') }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="artwork" value="{{ '' if chosen else item.id }}">
+              <button class="gallery-feature" type="submit">{{ "Stop featuring" if chosen else "Feature" }}<span class="visually-hidden"> {{ item.title }}</span></button>
+            </form>
+            {% endif %}
+          </li>
+{% endmacro %}
+
+{% block content %}
+    <div class="profile wrap">
+      {% for category, message in get_flashed_messages(with_categories=true) %}<p class="profile-notice" role="status">{{ message }}</p>{% endfor %}
+      <section class="profile-top" aria-label="Artist">
+        {{ avatar(person, "profile-avatar", alt="Portrait of " ~ person.name) }}
+        <h1{% if person.name|length > 14 %} class="is-long{% if person.name|length > 32 %} is-longest{% endif %}"{% endif %}><span>{{ person.name }}</span></h1>
+
+        <div class="profile-info">
+          {% if person.location or person.instagram or person.website %}
+          <div class="profile-meta">
+            {% if person.location %}<p>{{ person.location }}</p>{% endif %}
+            {% if person.instagram or person.website %}{{ social_links() }}{% endif %}
           </div>
-          <p class="profile-private">Only you can see this: {{ person.email }}. Google login is {{ "connected" if person.google else "not connected" }}.{% if public %} <a href="{{ url_for('public_profile', user_id=person.id) }}">See your public profile</a>{% endif %}</p>
+          {% endif %}
+          {% if person.bio %}<p class="profile-bio">{{ person.bio|truncate(160, leeway=0, end="…") }}</p>{% endif %}
+          {% if mediums %}
+          <ul class="profile-tags" aria-label="Works in">
+            {% for medium in mediums %}<li>{{ medium }}</li>{% endfor %}
+          </ul>
           {% endif %}
         </div>
+
+        {% if owner or public %}
+        <div class="profile-actions">
+          {% if owner %}
+          {{ button("Upload artwork", url_for("sell_art")) }}
+          {{ button("Edit profile", url_for("edit_profile"), outline=true) }}
+          {% endif %}
+          {% if public %}
+          {# Needs profile.js, which shows it #}
+          <button id="profile-share" class="btn btn-outline" type="button" aria-label="Share profile" data-url="{{ url_for('public_profile', user_id=person.id, _external=true) }}" data-title="{{ person.name }} on Vellora" hidden>
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M5 12v9h14v-9"/></svg>
+          </button>
+          {% if owner %}<a class="profile-public" href="{{ url_for('public_profile', user_id=person.id) }}">View as visitor</a>{% endif %}
+          <span id="profile-shared" role="status"></span>
+          {% endif %}
+        </div>
+        {% endif %}
+
+        {% if featured %}
+        <figure class="profile-featured">
+          <a class="art-picture" href="{{ url_for('artwork_photo', submission_id=featured.id) }}">
+            <img src="{{ url_for('artwork_photo', submission_id=featured.id) }}" alt="Featured artwork: {{ featured.title }}, {{ featured.medium|lower }}">
+          </a>
+          <figcaption><strong>{{ featured.title }}</strong> <span>{{ price(featured) }}{% if featured.status == "sold" %} <span class="badge badge-sold">Sold</span>{% endif %}</span></figcaption>
+        </figure>
+        {% else %}
+        <div class="profile-featured profile-poster" aria-hidden="true"><span>Original</span> <span>art</span></div>
+        {% endif %}
+
+        <dl class="profile-stats">
+          {% if total %}<div><dt>{{ "Artwork" if total == 1 else "Artworks" }}</dt><dd>{{ total }}</dd></div>{% endif %}
+          {% if counts.sold %}<div><dt>Sold</dt><dd>{{ counts.sold }}</dd></div>{% endif %}
+          <div class="profile-since"><dt>Member since</dt><dd>{{ person.joined[:4] }}</dd></div>
+        </dl>
       </section>
 
-      <dl class="profile-stats">
-        <div><dt>{{ "Artwork" if total == 1 else "Artworks" }}</dt><dd>{{ total }}</dd></div>
-        <div><dt>{{ "Piece" if counts.sold == 1 else "Pieces" }} sold</dt><dd>{{ counts.sold }}</dd></div>
-        <div><dt>Member since</dt><dd>{{ person.joined[:4] }}</dd></div>
-      </dl>
-
-      <section id="artwork" aria-labelledby="artwork-title">
-        <div class="profile-bar">
-          <h2 id="artwork-title">{{ "My artwork" if owner else "Artwork" }}</h2>
-          {% if used_statuses|length > 1 %}
-          <nav aria-label="Filter artwork">
-            <a href="{{ url_for(request.endpoint, **request.view_args) }}#artwork"{% if not showing %} aria-current="true"{% endif %}>All</a>
-            {% for status in used_statuses %}
-            <a href="{{ url_for(request.endpoint, show=status, **request.view_args) }}#artwork"{% if showing == status %} aria-current="true"{% endif %}>{{ statuses[status] }}</a>
-            {% endfor %}
-          </nav>
-          {% endif %}
-        </div>
-        {% if artworks %}
-        <div class="masonry">
-          {% for item in artworks %}
-          {{ artwork_card(item, url_for("artwork_photo", submission_id=item.id) if item.image else "#artwork", statuses) }}
+      <section id="gallery" aria-labelledby="gallery-title">
+        <nav class="profile-tabs" aria-label="Profile">
+          {% for name, label in tabs.items() %}
+          <a href="{{ here(tab=name) }}"{% if tab == name %} aria-current="page"{% endif %}>{{ label }}</a>
           {% endfor %}
+        </nav>
+        <h2 id="gallery-title" class="visually-hidden">{{ tabs[tab] }}</h2>
+
+        {% if tab == "about" %}
+        <div class="profile-about">
+          {% if person.bio %}<p class="profile-story">{{ person.bio }}</p>
+          {% elif owner %}<p>You haven’t written a bio yet. <a href="{{ url_for('edit_profile') }}#edit-bio">Write your bio</a></p>
+          {% else %}<p>{{ person.name }} hasn’t written a bio yet.</p>{% endif %}
+          <dl>
+            {% if person.location %}<div><dt>Location</dt><dd>{{ person.location }}</dd></div>{% endif %}
+            {% if mediums %}<div><dt>Works in</dt><dd>{{ mediums|join(", ") }}</dd></div>{% endif %}
+            {% if person.instagram or person.website %}<div><dt>Links</dt><dd>{{ social_links() }}</dd></div>{% endif %}
+          </dl>
         </div>
+
         {% else %}
+        {% if tab == "artworks" and total > 6 %}
+        <form class="gallery-tools" method="get" action="#gallery">
+          <label>Sort by
+            <select name="sort">{% for name, label in sorts.items() %}<option value="{{ name }}"{% if sort == name %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+          </label>
+          <label>Availability
+            <select name="show"><option value="">All</option>{% for status in used_statuses %}<option value="{{ status }}"{% if showing == status %} selected{% endif %}>{{ statuses[status] }}</option>{% endfor %}</select>
+          </label>
+          <button class="btn btn-outline" type="submit">Apply</button>
+        </form>
+        {% endif %}
+        {% if artworks %}
+        <ul class="gallery-grid">
+          {% for item in artworks %}{{ gallery_card(item) }}{% endfor %}
+        </ul>
+        {% elif tab == "sold" %}
+        <p class="profile-none">Nothing sold yet</p>
+        {% elif owner %}
         <div class="profile-empty">
           <h3>Your gallery starts here</h3>
           <p>Upload your first piece and it will appear on this page.</p>
-          {{ button("Upload artwork", url_for("sell_art")) }}
+          {{ button("Upload your first piece", url_for("sell_art")) }}
+          <ul class="profile-checklist">
+            {% for done, label, href in [
+              (person.photo, "Add photo", url_for("edit_profile") ~ "#edit-photo"),
+              (person.bio, "Write bio", url_for("edit_profile") ~ "#edit-bio"),
+              (false, "Upload artwork", url_for("sell_art")),
+            ] %}
+            <li{% if done %} class="is-done"{% endif %}><a href="{{ href }}"><span>{{ label }}</span>{% if done %}<span class="visually-hidden"> (done)</span>{% endif %}</a></li>
+            {% endfor %}
+          </ul>
         </div>
+        {% else %}
+        <p class="profile-none">No artworks yet</p>
+        {% endif %}
         {% endif %}
       </section>
     </div>
+{% endblock %}
+{% block scripts %}
+  <script src="{{ url_for('static', filename='profile.js') }}"></script>
 {% endblock %}

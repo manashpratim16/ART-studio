@@ -2,6 +2,12 @@
 
 {% macro button(text, href, outline=false) %}<a class="btn{% if outline %} btn-outline{% endif %}" href="{{ href }}">{{ text }}</a>{% endmacro %}
 
+{# A round photo, or the first initial on yellow. Size it with the class. #}
+{% macro avatar(person, class, alt="") %}
+{% if person.photo %}<img class="avatar {{ class }}" src="{{ url_for('profile_photo', user_id=person.id, v=person.photo[:8]) }}" alt="{{ alt }}">
+{% else %}<span class="avatar {{ class }}" aria-hidden="true">{{ person.name[:1]|upper }}</span>{% endif %}
+{% endmacro %}
+
 {% macro section_title(title, text="") %}
 <header class="section-title">
   <h2>{{ title }}</h2>
