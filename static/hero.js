@@ -2,7 +2,7 @@
 // without this script or when the visitor prefers reduced motion. The fade and the
 // button effects are in style.css, chosen by data-line.
 (function () {
-  const SECONDS_PER_LINE = 5;
+  const SECONDS_PER_LINE = 3;
   const copy = document.querySelector(".hero-copy");
   const button = document.getElementById("hero-pause");
   const lines = copy.querySelectorAll(".hero-words p").length;
