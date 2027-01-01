@@ -5,13 +5,17 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Vellora{% endblock %}</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/favicon.svg') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body class="{% block body_class %}{% endblock %}">
 
   <header id="site-header">
     <div class="header-row">
-      <a id="header-logo" href="{{ url_for('home') }}">Vellora</a>
+      <a id="header-logo" href="{{ url_for('home') }}">
+        <svg viewBox="0 0 370 276" aria-hidden="true"><path d="M0 91 54 37 185 168 316 37 370 91 185 276z" fill="currentColor"/><path d="M185 0 256 71 185 142 114 71z" style="fill: var(--yellow)"/></svg>
+        Vellora
+      </a>
       <nav id="main-nav" aria-label="Main">
         <button id="nav-menu" type="button" popovertarget="nav-links">Menu</button>
         <div id="nav-links" class="menu" popover>

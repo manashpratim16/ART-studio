@@ -175,9 +175,15 @@ input:focus-visible {
   padding: 0 var(--gutter);
 }
 
+#header-logo svg {
+  flex: none;
+  height: 24px;
+}
+
 #header-logo {
   display: flex;
   align-items: center;
+  gap: 8px;
   min-height: 44px;
   font-family: var(--display);
   font-size: 1.6rem;
@@ -329,6 +335,14 @@ input:focus-visible {
   /* The Login button does the same job */
   .header-row {
     gap: 0.5rem;
+  }
+
+  #header-logo {
+    gap: 6px;
+  }
+
+  #header-logo svg {
+    height: 20px;
   }
 
   .is-guest#header-profile {
