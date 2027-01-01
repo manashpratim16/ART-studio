@@ -13,8 +13,8 @@
   <header id="site-header">
     <div class="header-row">
       <a id="header-logo" href="{{ url_for('home') }}">
-        <svg viewBox="0 0 370 276" aria-hidden="true"><path d="M0 91 54 37 185 168 316 37 370 91 185 276z" fill="currentColor"/><path d="M185 0 256 71 185 142 114 71z" style="fill: var(--yellow)"/></svg>
-        Vellora
+        <svg class="logo-mark" viewBox="0 0 370 276" aria-hidden="true"><path d="M0 91 54 37 185 168 316 37 370 91 185 276z" fill="currentColor"/><path d="M185 0 256 71 185 142 114 71z" style="fill: var(--yellow)"/></svg>
+        {% include "_wordmark.html" %}
       </a>
       <nav id="main-nav" aria-label="Main">
         <button id="nav-menu" type="button" popovertarget="nav-links">Menu</button>
@@ -58,6 +58,7 @@
   </main>
 
   <footer id="site-footer">
+    <div id="footer-wordmark">{% include "_wordmark.html" %}</div>
     <p id="footer-text">&copy; Vellora</p>
   </footer>
 

@@ -175,9 +175,28 @@ input:focus-visible {
   padding: 0 var(--gutter);
 }
 
-#header-logo svg {
+.wordmark {
+  display: block;
+  width: 100%;
+}
+
+.logo-mark {
   flex: none;
-  height: 24px;
+  height: 18px;
+}
+
+/* The outline keeps the thin strokes visible at this small size */
+#header-logo .wordmark {
+  flex: none;
+  width: clamp(100px, 9vw, 128px);
+  margin-top: -6px; /* centres the letters, not the curve above them */
+  stroke: currentColor;
+  stroke-width: 7;
+}
+
+/* The foot of the first L, so it isn't read as an I */
+#header-logo .wordmark-arm {
+  stroke-width: 24;
 }
 
 #header-logo {
@@ -341,8 +360,8 @@ input:focus-visible {
     gap: 6px;
   }
 
-  #header-logo svg {
-    height: 20px;
+  .logo-mark {
+    height: 16px;
   }
 
   .is-guest#header-profile {
@@ -389,6 +408,17 @@ input:focus-visible {
   #main-nav #nav-links a {
     justify-content: flex-start;
     padding: 0 1.1rem;
+  }
+}
+
+/* Small phones only have room for the name */
+@media (max-width: 480px) {
+  .logo-mark {
+    display: none;
+  }
+
+  #header-logo .wordmark {
+    width: 100px;
   }
 }
 
@@ -2844,6 +2874,17 @@ a:hover > .art-picture img {
   color: var(--text);
   background: var(--page);
   border-top: 1px solid var(--line);
+}
+
+/* Lines up with the left edge of the text below it on very wide windows */
+#footer-wordmark {
+  width: min(100%, 640px);
+  margin: 1rem 0 2.5rem max(0px, (100% - 1440px + 2 * var(--gutter)) / 2);
+}
+
+/* Log in and sign up stay short enough to fit the window */
+body:has(.auth) #footer-wordmark {
+  display: none;
 }
 
 #footer-text {
