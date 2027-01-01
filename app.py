@@ -159,6 +159,8 @@ def init_db():
         for column in ("bio", "location", "instagram", "website", "photo"):
             if column not in columns:
                 db.execute(f"ALTER TABLE users ADD COLUMN {column} TEXT")
+        if "featured_id" not in columns:  # the artwork shown at the top of the profile
+            db.execute("ALTER TABLE users ADD COLUMN featured_id INTEGER REFERENCES submissions (id)")
         db.execute("CREATE UNIQUE INDEX IF NOT EXISTS users_google_sub ON users (google_sub)")
         db.commit()
 
@@ -341,12 +343,16 @@ def logout():
 
 # ---------- Profiles ----------
 
+PROFILE_TABS = {"artworks": "Artworks", "sold": "Sold", "about": "About"}
+PROFILE_SORTS = {"newest": "Newest", "price-low": "Price: low to high", "price-high": "Price: high to low"}
+
+
 def profile_page(user_id, owner):
     """A profile as its owner sees it, or as visitors do. Visitors get public details only."""
     db = get_db()
     person = db.execute(
-        """SELECT id, name, email, bio, location, instagram, website, photo,
-                  date(created_at, 'localtime') AS joined, google_sub IS NOT NULL AS google
+        """SELECT id, name, bio, location, instagram, website, photo, featured_id,
+                  date(created_at, 'localtime') AS joined
            FROM users WHERE id = ?""",
         (user_id,),
     ).fetchone()
@@ -360,18 +366,27 @@ def profile_page(user_id, owner):
         abort(404)  # nobody has a public page until one of their artworks is approved
 
     counts = {status: sum(item["status"] == status for item in artworks) for status in STATUSES}
-    showing = request.args.get("show")
-    if not counts.get(showing):
+    tab = request.args.get("tab")
+    if tab not in PROFILE_TABS:
+        tab = "artworks"
+    showing = "sold" if tab == "sold" else request.args.get("show")
+    if tab != "sold" and not counts.get(showing):
         showing = None
-    words = person["name"].split()
+    sort = request.args.get("sort")
+    if sort not in PROFILE_SORTS:
+        sort = "newest"
+    shown = [item for item in artworks if showing in (None, item["status"])]
+    if sort != "newest":
+        shown.sort(key=lambda item: item["price"], reverse=sort == "price-high")
     return render_template(
         "profile.html", person=person, owner=owner, public=bool(public), counts=counts,
-        total=len(artworks), showing=showing, statuses=STATUSES,
+        total=len(artworks), showing=showing, statuses=STATUSES, public_statuses=PUBLIC_STATUSES,
         used_statuses=[status for status in STATUSES if counts[status]],
-        artworks=[item for item in artworks if showing in (None, item["status"])],
-        # In letters, for sizing the headline; M and W are wider than the rest
-        longest_word=max(len(word) + 0.35 * sum(word.upper().count(x) for x in "MW") for word in words),
-        initials="".join(word[0] for word in (words[:1] + words[1:][-1:])).upper(),
+        artworks=shown, tab=tab, tabs=PROFILE_TABS, sort=sort, sorts=PROFILE_SORTS,
+        mediums=sorted({item["medium"] for item in public} - {"Other"}),
+        featured=next(
+            (item for item in public if item["id"] == person["featured_id"] and item["image"]), None
+        ),
     )
 
 
@@ -380,6 +395,26 @@ def account():
     if not g.user:
         return redirect(url_for("login"))
     return profile_page(g.user["id"], owner=True)
+
+
+@app.post("/account/featured")
+def set_featured():
+    """Choose the artwork at the top of the profile. An empty choice clears it."""
+    if not g.user:
+        return redirect(url_for("login"))
+    artwork_id = request.form.get("artwork", type=int)
+    db = get_db()
+    if artwork_id is not None:
+        item = db.execute(
+            "SELECT status, image FROM submissions WHERE id = ? AND user_id = ?",
+            (artwork_id, g.user["id"]),
+        ).fetchone()
+        if not item or not item["image"] or item["status"] not in PUBLIC_STATUSES:
+            abort(404)
+    with db:
+        db.execute("UPDATE users SET featured_id = ? WHERE id = ?", (artwork_id, g.user["id"]))
+    flash("Your featured artwork is updated.", "success")
+    return redirect(url_for("account"))
 
 
 @app.route("/profile/<int:user_id>")
@@ -404,6 +439,15 @@ def profile_photo(user_id):
 PROFILE_LIMITS = {"name": 80, "bio": 300, "location": 80, "instagram": 100, "website": 200}
 
 
+def edit_profile_page(form, errors):
+    account = get_db().execute(
+        "SELECT email, google_sub IS NOT NULL AS google FROM users WHERE id = ?", (g.user["id"],)
+    ).fetchone()
+    return render_template(
+        "edit_profile.html", form=form, errors=errors, max_photo_mb=MAX_PHOTO_MB, account=account
+    )
+
+
 @app.route("/account/edit", methods=["GET", "POST"])
 def edit_profile():
     if not g.user:
@@ -414,7 +458,7 @@ def edit_profile():
             "SELECT name, bio, location, instagram, website FROM users WHERE id = ?", (g.user["id"],)
         ).fetchone()
         form = {field: row[field] or "" for field in PROFILE_LIMITS}
-        return render_template("edit_profile.html", form=form, errors={}, max_photo_mb=MAX_PHOTO_MB)
+        return edit_profile_page(form, {})
 
     form = {field: request.form.get(field, "").strip() for field in PROFILE_LIMITS}
     form["bio"] = form["bio"].replace("\r\n", "\n")
@@ -442,10 +486,7 @@ def edit_profile():
         if photo_error:
             errors["photo"] = photo_error
     if errors:
-        page = render_template(
-            "edit_profile.html", form=form, errors=errors, max_photo_mb=MAX_PHOTO_MB
-        )
-        return page, 400
+        return edit_profile_page(form, errors), 400
 
     old = g.user["photo"]
     new = old

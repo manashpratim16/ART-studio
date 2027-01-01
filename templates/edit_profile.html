@@ -22,7 +22,7 @@
         <label class="edit-remove"><input name="remove_photo" type="checkbox" value="yes"> Remove my current photo</label>
         {% endif %}
         {% call row("name", "Name") %}<input id="edit-name" name="name" type="text" autocomplete="name" maxlength="80" value="{{ form.name }}" required {{ about("name", false) }}>{% endcall %}
-        {% call row("bio", "Short bio (optional)", "Up to 300 characters.") %}<textarea id="edit-bio" name="bio" rows="4" maxlength="300" {{ about("bio") }}>{{ form.bio }}</textarea>{% endcall %}
+        {% call row("bio", "Short bio (optional)", "Up to 300 characters. The first 160 show at the top of your profile.") %}<textarea id="edit-bio" name="bio" rows="4" maxlength="300" {{ about("bio") }}>{{ form.bio }}</textarea>{% endcall %}
         {% call row("location", "Location (optional)", "Such as your city.") %}<input id="edit-location" name="location" type="text" maxlength="80" value="{{ form.location }}" {{ about("location") }}>{% endcall %}
         {% call row("instagram", "Instagram (optional)", "Your username, such as @yourname.") %}<input id="edit-instagram" name="instagram" type="text" autocapitalize="none" spellcheck="false" maxlength="100" value="{{ form.instagram }}" {{ about("instagram") }}>{% endcall %}
         {% call row("website", "Website (optional)", "Such as https://example.com.") %}<input id="edit-website" name="website" type="text" inputmode="url" autocapitalize="none" spellcheck="false" maxlength="200" value="{{ form.website }}" {{ about("website") }}>{% endcall %}
@@ -32,5 +32,15 @@
           <a class="btn btn-outline" href="{{ url_for('account') }}">Cancel</a>
         </div>
       </form>
+
+      <section class="sell-card edit-account" aria-labelledby="edit-account-title">
+        <h2 id="edit-account-title"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4"/></svg> Account</h2>
+        <p class="sell-hint">Only you can see this.</p>
+        <dl>
+          <div><dt>Email</dt><dd>{{ account.email }}</dd></div>
+          <div><dt>Google login</dt><dd>{{ "Connected" if account.google else "Not connected" }}</dd></div>
+        </dl>
+        {% if not account.google %}<p class="sell-hint">To connect Google, log out, choose “Continue with Google” with this same email, then log in once with your password.</p>{% endif %}
+      </section>
     </div>
 {% endblock %}

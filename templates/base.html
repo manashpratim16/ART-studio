@@ -1,3 +1,4 @@
+{% from "_components.html" import avatar %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -23,13 +24,7 @@
         </div>
         {% if g.user %}
         <button id="header-profile" type="button" popovertarget="user-menu">
-          {% if g.user['photo'] %}
-          <img id="header-avatar" src="{{ url_for('profile_photo', user_id=g.user['id'], v=g.user['photo'][:8]) }}" alt="">
-          {% else %}
-          <svg id="header-avatar" viewBox="0 0 200 200" aria-hidden="true">
-            {% include "_avatar.html" %}
-          </svg>
-          {% endif %}
+          {{ avatar(g.user, "header-avatar") }}
           <span id="header-username">Hi @{{ g.user['name'] }}</span>
           <svg id="header-arrow" viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.75"/></svg>
         </button>
@@ -42,7 +37,7 @@
         </div>
         {% else %}
         <a id="header-profile" class="is-guest" href="{{ url_for('login') }}" title="Log in">
-          <svg id="header-avatar" viewBox="0 0 200 200" aria-hidden="true">
+          <svg class="header-avatar" viewBox="0 0 200 200" aria-hidden="true">
             {% include "_avatar.html" %}
           </svg>
           <span id="header-username">Hi @guest</span>

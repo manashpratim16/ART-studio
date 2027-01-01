@@ -24,6 +24,7 @@ There are no tests, linter or build step.
 - Importing `app.py` has side effects: it creates `instance/`, `instance/secret_key` and the `users` table in `instance/vellora.db`. `instance/` is gitignored. The table is made with `CREATE TABLE IF NOT EXISTS`, so changing its columns does not update an existing database.
 - `load_user` runs before every request and sets `g.user` (`id` and `name`, or `None`), which `base.html` uses to choose the header links. The header shows the user's photo, or the picture in `templates/_avatar.html`.
 - `submissions.status` is `review`, `available` or `sold`, set on `/admin`. Only the last two are public. `/account` and `/profile/<id>` share `profile_page()`; a profile is public only once it has a public artwork, and visitors must never see emails or artworks under review.
+- `users.featured_id` is the artwork at the top of a profile, chosen with the Feature button on `/account`. `profile_page()` ignores it unless that artwork is public. It never loads the email; that is shown only on `/account/edit`.
 - Uploaded photos are re-encoded and saved in `instance/uploads/`. The rules in `sell_errors()` are repeated in `static/sell.js`, so change both together.
 - `CSRFProtect` covers the whole app, so every POST form must include `csrf_token()`.
 
