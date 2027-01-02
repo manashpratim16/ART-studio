@@ -16,7 +16,7 @@
         <p class="policy-intro">{% block intro %}{% endblock %}</p>
         {% block policy %}{% endblock %}
         <h2>Contact</h2>
-        <p>Vellora is owned and run by {{ owner }}.</p>
+        {% if owner %}<p>Vellora is owned and run by {{ owner }}.</p>{% endif %}
         {% if contact %}
         <p>Questions or requests about this page? Write to <a href="mailto:{{ contact }}">{{ contact }}</a>.</p>
         {% else %}

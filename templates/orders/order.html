@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% from "orders/_parts.html" import artwork_summary %}
+{% block title %}Order {{ order.id }} | Vellora{% endblock %}
+{% block body_class %}paper{% endblock %}
+{% block content %}
+    <div class="sell-page edit-profile">
+      <h1>Order {{ order.id }}</h1>
+      {% for category, message in get_flashed_messages(with_categories=true) %}<p class="sell-notice sell-notice-{{ category }}" role="alert">{{ message }}</p>{% endfor %}
+      {{ artwork_summary(order, order.artist) }}
+
+      <section class="sell-card">
+        <h2>{{ order_statuses[order.status] }}</h2>
+        {% if order.status == "quote" %}
+        <p>The artwork is reserved for you. We’re working out the courier charge for your address. Come back to this page to see the total and pay.</p>
+        {% elif order.status == "payment" %}
+        {% if order.payment_problem %}<p class="sell-notice sell-notice-error">We couldn’t find a payment with the reference you sent. Please check it in your UPI app and send it again. Don’t pay twice.</p>{% endif %}
+        <p>Scan this code with any UPI app, or pay the UPI ID below. Check that the amount is exactly <strong>₹{{ "{:,}".format(total) }}</strong>.</p>
+        <div class="order-pay">
+          <div class="order-qr" role="img" aria-label="UPI QR code for ₹{{ "{:,}".format(total) }} to {{ upi_id }}">{{ qr|safe }}</div>
+          <div>
+            <p>UPI ID<br><strong>{{ upi_id }}</strong></p>
+            <p>Note<br><strong>Vellora order {{ order.id }}</strong></p>
+            <p><a href="{{ upi_link }}">Open my UPI app</a> (on a phone)</p>
+          </div>
+        </div>
+        <form method="post" action="{{ url_for('send_reference', order_id=order.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="sell-field">
+            <label for="order-reference">UPI reference number</label>
+            <p class="sell-hint" id="order-reference-hint">After paying, copy the 12-digit number from your UPI app. It may be called UTR or transaction ID.</p>
+            <input id="order-reference" name="reference" type="text" inputmode="numeric" autocomplete="off" maxlength="20" required aria-describedby="order-reference-hint">
+          </div>
+          <button class="btn" type="submit">I’ve paid</button>
+        </form>
+        {% elif order.status == "checking" %}
+        <p>Thank you. We’re checking your payment, reference <strong>{{ order.reference }}</strong>.</p>
+        {% elif order.status == "paid" %}
+        <p>We’ve received your payment. Next, a courier picks up the artwork from the artist.</p>
+        {% elif order.status == "picked_up" %}
+        <p>The courier has your artwork and it’s on its way to you.</p>
+        {% elif order.status == "delivered" %}
+        <p>Your artwork has been delivered. If anything is wrong with it, tell us within {{ report_days }} days. See <a href="{{ url_for('policy_page', slug='refunds') }}">Delivery &amp; Refunds</a>.</p>
+        {% else %}
+        <p>This order is cancelled.{% if order.reference %} If you’ve paid, we’ll refund you by UPI.{% else %} Please don’t pay for it.{% endif %}</p>
+        {% endif %}
+        {% if order.status in ("quote", "payment") and not order.payment_problem %}
+        <form class="order-cancel" method="post" action="{{ url_for('cancel_order', order_id=order.id) }}" onsubmit="return confirm('Cancel this order?')">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="gallery-feature" type="submit">Cancel order</button>{% if order.status == "payment" %} <span class="sell-hint">Only if you haven’t paid.</span>{% endif %}
+        </form>
+        {% endif %}
+      </section>
+
+      <section class="sell-card">
+        <h2>Details</h2>
+        <dl class="order-details">
+          <div><dt>Artwork</dt><dd>₹{{ "{:,}".format(order.price) }}</dd></div>
+          <div><dt>Courier</dt><dd>{% if order.delivery is none %}To be confirmed{% else %}₹{{ "{:,}".format(order.delivery) }}{% endif %}</dd></div>
+          {% if order.delivery is not none %}<div><dt>Total</dt><dd><strong>₹{{ "{:,}".format(total) }}</strong></dd></div>{% endif %}
+          <div><dt>Deliver to</dt><dd class="order-address">{{ order.name }}
+{{ order.address }}
+{{ order.pincode }}
+{{ order.phone }}</dd></div>
+        </dl>
+        {% if contact %}<p class="sell-hint">Need help? Write to <a href="mailto:{{ contact }}?subject=Vellora%20order%20{{ order.id }}">{{ contact }}</a>.</p>{% endif %}
+      </section>
+    </div>
+{% endblock %}

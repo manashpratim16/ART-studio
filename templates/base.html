@@ -34,6 +34,7 @@
         </button>
         <div id="user-menu" class="menu" popover>
           <a href="{{ url_for('account') }}"{% if request.endpoint == 'account' %} aria-current="page"{% endif %}>My profile</a>
+          <a href="{{ url_for('orders') }}"{% if request.endpoint == 'orders' %} aria-current="page"{% endif %}>My orders</a>
           <form id="logout-form" method="post" action="{{ url_for('logout') }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <button id="nav-logout" type="submit">Logout</button>

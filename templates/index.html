@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_components.html" import artwork_card, button, section_title %}
+{% from "_components.html" import artwork_card, artwork_spotlight, button, section_title %}
 {% block body_class %}home{% endblock %}
 {% block content %}
     <section class="hero">
@@ -53,8 +53,10 @@
 
     <section id="frames" class="wrap band">
       {{ section_title("Selected Frames", "The newest pieces from artists on Vellora." if frames else "") }}
-      {% if frames %}
-      <div class="frames-grid">
+      {% if frames|length == 1 %}
+      {{ artwork_spotlight(frames[0], url_for("public_profile", user_id=frames[0].user_id), statuses, by=frames[0].artist) }}
+      {% elif frames %}
+      <div class="frames-grid frames-grid-{{ frames|length }}">
         {% for item in frames %}
         {{ artwork_card(item, url_for("public_profile", user_id=item.user_id), statuses, number="%02d"|format(loop.index), by=item.artist) }}
         {% endfor %}
