@@ -1781,6 +1781,56 @@ a:hover > .art-picture img {
   color: var(--soft);
 }
 
+/* A single frame fills the section instead of leaving empty columns */
+.art-spotlight {
+  display: grid;
+  gap: 1.5rem;
+  margin-top: 2.5rem;
+}
+
+.art-spotlight .art-picture {
+  padding: clamp(1rem, 3vw, 2.5rem);
+}
+
+.art-spotlight .art-picture img {
+  max-height: 36rem;
+  object-fit: contain;
+}
+
+.art-spotlight h3 {
+  margin: 0 0 0.75rem;
+  font-size: clamp(1.5rem, 2.6vw, 2.25rem);
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+.art-spotlight h3 a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.art-spotlight h3 a:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.art-spotlight .art-description {
+  max-width: 32rem;
+  margin: 1.25rem 0;
+  color: var(--text);
+}
+
+.art-spotlight .art-facts {
+  margin-top: 1.25rem;
+  padding-top: 1.25rem;
+  font-size: 1.25rem;
+  border-top: 1px solid var(--line);
+}
+
+.art-spotlight .interest-button {
+  margin-top: 1.5rem;
+}
+
 .frames-empty {
   margin: 1rem 0 0;
   font-size: 1.125rem;
@@ -1820,6 +1870,16 @@ a:hover > .art-picture img {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 2.5rem 1.5rem;
   }
+
+  .frames-grid-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .art-spotlight {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    align-items: center;
+    gap: clamp(1.5rem, 4vw, 4rem);
+  }
 }
 
 @media (min-width: 1000px) {
@@ -1844,7 +1904,7 @@ a:hover > .art-picture img {
     align-content: start;
   }
 
-  #frames :is(.frames-grid, .frames-empty) {
+  #frames :is(.frames-grid, .art-spotlight, .frames-empty) {
     margin: 0;
   }
 
@@ -2433,8 +2493,92 @@ a:hover > .art-picture img {
   border-radius: 2px;
 }
 
-.edit-profile .sell-hint a {
+.edit-profile .sell-hint a,
+.edit-profile .sell-card :is(p, h2) a {
   color: inherit;
+}
+
+/* Orders */
+.edit-profile .sell-card:not(.order-row, .edit-account) h2 {
+  margin-bottom: 1rem;
+}
+
+.interest-button .btn {
+  padding: 0 1.1rem;
+}
+
+.order-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+}
+
+.order-row h2 {
+  margin-bottom: 0.5rem;
+  overflow-wrap: anywhere;
+}
+
+.order-row p {
+  margin: 0;
+}
+
+.order-pay {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.order-qr svg {
+  display: block;
+  max-width: 100%;
+}
+
+.order-cancel {
+  margin-top: 1rem;
+}
+
+.order-details {
+  margin: 0 0 1rem;
+}
+
+.order-details div {
+  display: grid;
+  grid-template-columns: 7rem minmax(0, 1fr);
+  gap: 1rem;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.order-details dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.order-address {
+  white-space: pre-line;
+}
+
+.admin-message {
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--heading);
+}
+
+#admin .admin-status + .admin-status {
+  margin-top: 0.5rem;
+}
+
+.admin-delivery {
+  width: 7rem;
+  padding: 0.35rem 0.7rem;
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--field-line);
+  border-radius: 4px;
 }
 
 .edit-profile [type="file"] {

@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% from "_components.html" import button %}
+{% from "orders/_parts.html" import artwork_summary %}
+{% block title %}Buy {{ item.title }} | Vellora{% endblock %}
+{% block body_class %}paper{% endblock %}
+{% macro row(name, label, hint="") %}
+        <div class="sell-field">
+          <label for="buy-{{ name }}">{{ label }}</label>
+          {% if hint %}<p class="sell-hint" id="buy-{{ name }}-hint">{{ hint }}</p>{% endif %}
+          {{ caller() }}
+          {% if errors[name] %}<p class="sell-error" id="buy-{{ name }}-error">{{ errors[name] }}</p>{% endif %}
+        </div>
+{% endmacro %}
+{% macro about(name, hint=false) %}aria-describedby="{% if hint %}buy-{{ name }}-hint {% endif %}buy-{{ name }}-error"{% if errors[name] %} aria-invalid="true"{% endif %}{% endmacro %}
+{% block content %}
+    <div class="sell-page edit-profile">
+      <h1>Buy this artwork</h1>
+      {{ artwork_summary(item, item.artist) }}
+      {% if errors %}<p class="sell-notice sell-notice-error" role="alert">Your order wasn’t placed. Please check the fields marked below.</p>{% endif %}
+      <form class="sell-card" method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {% call row("name", "Full name") %}<input id="buy-name" name="name" type="text" autocomplete="name" maxlength="80" value="{{ form.name }}" required {{ about("name") }}>{% endcall %}
+        {% call row("phone", "Phone", "The courier may call this number.") %}<input id="buy-phone" name="phone" type="tel" autocomplete="tel" maxlength="30" value="{{ form.phone }}" required {{ about("phone", true) }}>{% endcall %}
+        {% call row("address", "Delivery address", "House, street, city and state. We deliver within India.") %}<textarea id="buy-address" name="address" rows="4" autocomplete="street-address" maxlength="500" required {{ about("address", true) }}>{{ form.address }}</textarea>{% endcall %}
+        {% call row("pincode", "PIN code") %}<input id="buy-pincode" name="pincode" type="text" inputmode="numeric" autocomplete="postal-code" maxlength="6" value="{{ form.pincode }}" required {{ about("pincode") }}>{% endcall %}
+        <p class="sell-hint">You don’t pay yet. We’ll reserve the artwork and add the courier charge for your address, then you pay the total by UPI. Placing an order means you accept our <a href="{{ url_for('policy_page', slug='terms') }}">Terms</a> and <a href="{{ url_for('policy_page', slug='refunds') }}">Delivery &amp; Refunds</a> policy.</p>
+        <div class="btn-row">
+          <button class="btn" type="submit">Place order</button>
+          {{ button("Cancel", url_for("public_profile", user_id=item.user_id), outline=true) }}
+        </div>
+      </form>
+    </div>
+{% endblock %}

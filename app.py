@@ -4,8 +4,9 @@ import secrets
 import sqlite3
 from datetime import date, timedelta
 from pathlib import Path
-from urllib.parse import urljoin, urlsplit
+from urllib.parse import quote, urlencode, urljoin, urlsplit
 
+import segno
 from authlib.common.errors import AuthlibBaseError
 from authlib.integrations.flask_client import OAuth
 from flask import (
@@ -26,8 +27,8 @@ MAX_PRICE = 1_000_000_000  # rupees
 MAX_PHOTO_MB = 10
 
 # An admin sets the status. Only artworks in PUBLIC_STATUSES are shown to visitors.
-STATUSES = {"review": "Under review", "available": "Available", "sold": "Sold"}
-PUBLIC_STATUSES = ("available", "sold")
+STATUSES = {"review": "Under review", "available": "Available", "reserved": "Reserved", "sold": "Sold"}
+PUBLIC_STATUSES = ("available", "reserved", "sold")
 
 # What artists are promised on the Sell Your Art pages
 COMMISSION_PERCENT = 10
@@ -40,16 +41,50 @@ POLICIES = {
     "privacy": "Privacy Policy",
     "terms": "Terms & Conditions",
     "selling": "Selling Policy",
+    "refunds": "Delivery & Refunds",
     "cookies": "Cookie Policy",
     "copyright": "Copyright Policy",
 }
 POLICIES_UPDATED = "2 January 2027"  # change this when the text of a policy changes
-OWNER_NAME = "Manash Pratim Kashyap"  # the owner and contact email are shown on the policy pages
-CONTACT_EMAIL = "manashpratim140524@gmail.com"
+
+# Buying. Payments go to UPI_ID and an admin checks each one by hand.
+REPORT_DAYS = 3  # how long a buyer has to report a damaged artwork
+MAX_UNPAID_ORDERS = 2  # each one keeps an artwork reserved
+ORDER_LIMITS = {"name": 80, "phone": 30, "address": 500, "pincode": 6}
+ORDER_STATUSES = {
+    "quote": "Waiting for the courier charge",
+    "payment": "Ready to pay",
+    "checking": "Checking your payment",
+    "paid": "Paid",
+    "picked_up": "On its way",
+    "delivered": "Delivered",
+    "cancelled": "Cancelled",
+}
+# What an admin can do: the button, the statuses it works from, the new one, and the artwork's new status
+ORDER_ACTIONS = {
+    "quote": ("Send total to buyer", ("quote",), "payment", None),
+    "confirm": ("Payment received", ("checking",), "paid", None),
+    "not_found": ("Payment not found", ("checking",), "payment", None),
+    "picked_up": ("Picked up, artist paid", ("paid",), "picked_up", None),
+    "delivered": ("Delivered", ("picked_up",), "delivered", "sold"),
+    "cancel": ("Cancel order", ("quote", "payment", "checking", "paid", "picked_up"), "cancelled", "available"),
+}
 
 app = Flask(__name__)
 instance = Path(app.instance_path)
 instance.mkdir(exist_ok=True)
+
+
+def load_site_details():
+    """The owner's private details, kept out of the code because the repository is public."""
+    path = instance / "site.json"
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+
+
+site = load_site_details()
+OWNER_NAME = site.get("owner_name", "")  # shown on the policy pages, like the contact email
+CONTACT_EMAIL = site.get("contact_email", "")
+UPI_ID = site.get("upi_id", "")  # nobody can buy until this is set
 
 
 def load_secret_key():
@@ -62,6 +97,7 @@ def load_secret_key():
 
 app.config.update(
     SECRET_KEY=load_secret_key(),
+    CAN_BUY=bool(UPI_ID),
     DATABASE=str(instance / "vellora.db"),
     UPLOADS=str(instance / "uploads"),
     SESSION_COOKIE_SAMESITE="Lax",
@@ -178,6 +214,23 @@ def init_db():
                 created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             )"""
         )
+        db.execute(
+            """CREATE TABLE IF NOT EXISTS orders (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                submission_id INTEGER NOT NULL REFERENCES submissions (id),
+                buyer_id INTEGER NOT NULL REFERENCES users (id),
+                status TEXT NOT NULL DEFAULT 'quote',
+                price INTEGER NOT NULL,
+                delivery INTEGER,
+                reference TEXT,
+                payment_problem INTEGER NOT NULL DEFAULT 0,
+                name TEXT NOT NULL,
+                phone TEXT NOT NULL,
+                address TEXT NOT NULL,
+                pincode TEXT NOT NULL,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )"""
+        )
         columns = [row["name"] for row in db.execute("PRAGMA table_info(users)")]
         for column in ("bio", "location", "instagram", "website", "photo"):
             if column not in columns:
@@ -210,11 +263,13 @@ def start_session(user_id, method):
     """Log the user in, add it to the login history and return the page to show next."""
     with get_db() as db:
         db.execute("INSERT INTO logins (user_id, method) VALUES (?, ?)", (user_id, method))
-    next_page = "sell_art" if session.get("wants_to_sell") else "account"
+    next_page = url_for("sell_art" if session.get("wants_to_sell") else "account")
+    if "buying" in session:
+        next_page = url_for("buy", submission_id=session["buying"])
     session.clear()
     session["user_id"] = user_id
     session.permanent = True  # stay logged in after the browser closes
-    return redirect(url_for(next_page))
+    return redirect(next_page)
 
 
 @app.route("/register", methods=["GET", "POST"])
@@ -449,7 +504,7 @@ def public_profile(user_id):
 def profile_photo(user_id):
     person = get_db().execute(
         """SELECT photo, EXISTS (SELECT 1 FROM submissions WHERE user_id = users.id
-                                 AND status IN ('available', 'sold')) AS public
+                                 AND status IN ('available', 'reserved', 'sold')) AS public
            FROM users WHERE id = ?""",
         (user_id,),
     ).fetchone()
@@ -564,9 +619,19 @@ def admin():
            FROM interests JOIN submissions ON submissions.id = interests.submission_id
            ORDER BY interests.id DESC"""
     ).fetchall()
+    orders = db.execute(
+        """SELECT orders.*, datetime(orders.created_at, 'localtime') AS at, title, artist_name,
+                  submissions.email AS artist_email, users.email AS buyer_email
+           FROM orders JOIN submissions ON submissions.id = orders.submission_id
+           JOIN users ON users.id = orders.buyer_id
+           ORDER BY orders.id DESC"""
+    ).fetchall()
     return render_template(
         "admin.html", users=users, logins=logins, submissions=submissions, statuses=STATUSES,
-        interests=interests,
+        interests=interests, orders=orders, order_statuses=ORDER_STATUSES, order_actions=ORDER_ACTIONS,
+        open_orders={order["submission_id"]: order["id"] for order in orders
+                     if order["status"] not in ("delivered", "cancelled")},
+        commission=COMMISSION_PERCENT,
     )
 
 
@@ -578,7 +643,14 @@ def set_status(submission_id):
     if status not in STATUSES:
         abort(400)
     with get_db() as db:
-        db.execute("UPDATE submissions SET status = ? WHERE id = ?", (status, submission_id))
+        changed = db.execute(
+            """UPDATE submissions SET status = ? WHERE id = ? AND NOT EXISTS (
+                   SELECT 1 FROM orders WHERE submission_id = submissions.id
+                   AND status NOT IN ('delivered', 'cancelled'))""",
+            (status, submission_id),
+        ).rowcount
+    if not changed:
+        flash("That artwork has an open order. Update or cancel the order instead.", "error")
     return redirect(url_for("admin", _anchor="submissions"))
 
 
@@ -656,6 +728,195 @@ def artwork_photo(submission_id):
     return send_photo(item["image"])
 
 
+# ---------- Orders ----------
+
+def find_order(order_id):
+    """The order with its artwork, for its buyer only."""
+    if not g.user:
+        abort(404)
+    order = get_db().execute(
+        """SELECT orders.*, title, medium, dimensions, image, users.name AS artist
+           FROM orders JOIN submissions ON submissions.id = orders.submission_id
+           JOIN users ON users.id = submissions.user_id
+           WHERE orders.id = ? AND orders.buyer_id = ?""",
+        (order_id, g.user["id"]),
+    ).fetchone()
+    return order or abort(404)
+
+
+def valid_phone(phone):
+    return re.fullmatch(r"[0-9+() .-]{7,30}", phone) and len(re.sub(r"[^0-9]", "", phone)) >= 7
+
+
+@app.route("/artworks/<int:submission_id>/buy", methods=["GET", "POST"])
+def buy(submission_id):
+    db = get_db()
+    item = db.execute(
+        """SELECT submissions.*, users.name AS artist
+           FROM submissions JOIN users ON users.id = submissions.user_id
+           WHERE submissions.id = ?""",
+        (submission_id,),
+    ).fetchone()
+    if not item or item["status"] not in PUBLIC_STATUSES:
+        abort(404)
+    if not UPI_ID:
+        abort(404)
+    if not g.user:
+        session["buying"] = submission_id  # come back here after logging in
+        flash("Log in or sign up to buy this artwork.", "success")
+        return redirect(url_for("login"))
+    profile = redirect(url_for("public_profile", user_id=item["user_id"]))
+    if g.user["id"] == item["user_id"]:
+        flash("This is your own artwork.", "error")
+        return profile
+    if item["status"] != "available":
+        flash(f"Sorry, “{item['title']}” is no longer available.", "error")
+        return profile
+    unpaid = db.execute(
+        "SELECT COUNT(*) FROM orders WHERE buyer_id = ? AND status IN ('quote', 'payment')", (g.user["id"],)
+    ).fetchone()[0]
+    if unpaid >= MAX_UNPAID_ORDERS:
+        flash("Pay for or cancel one of your open orders before placing another.", "error")
+        return redirect(url_for("orders"))
+
+    if request.method == "GET":
+        form = {**dict.fromkeys(ORDER_LIMITS, ""), "name": g.user["name"]}
+        return render_template("orders/buy.html", item=item, form=form, errors={})
+
+    form = {field: request.form.get(field, "").strip() for field in ORDER_LIMITS}
+    form["address"] = form["address"].replace("\r\n", "\n")
+    errors = {
+        field: f"Use {limit} characters or fewer."
+        for field, limit in ORDER_LIMITS.items() if len(form[field]) > limit
+    }
+    if not form["name"]:
+        errors["name"] = "Enter your name."
+    if not valid_phone(form["phone"]):
+        errors["phone"] = "Enter a phone number, such as +91 98765 43210."
+    if not form["address"]:
+        errors["address"] = "Enter your delivery address."
+    if not re.fullmatch(r"[1-9][0-9]{5}", form["pincode"]):
+        errors["pincode"] = "Enter a 6-digit PIN code."
+    if errors:
+        return render_template("orders/buy.html", item=item, form=form, errors=errors), 400
+
+    with db:
+        # Only one of two buyers can change the status, so an artwork is never sold twice
+        reserved = db.execute(
+            "UPDATE submissions SET status = 'reserved' WHERE id = ? AND status = 'available'", (submission_id,)
+        ).rowcount
+        if reserved:
+            order_id = db.execute(
+                """INSERT INTO orders (submission_id, buyer_id, price, name, phone, address, pincode)
+                   VALUES (:submission_id, :buyer_id, :price, :name, :phone, :address, :pincode)""",
+                {**form, "submission_id": submission_id, "buyer_id": g.user["id"], "price": item["price"]},
+            ).lastrowid
+    if not reserved:
+        flash(f"Sorry, “{item['title']}” is no longer available.", "error")
+        return profile
+    return redirect(url_for("order_page", order_id=order_id))
+
+
+@app.route("/orders")
+def orders():
+    if not g.user:
+        return redirect(url_for("login"))
+    rows = get_db().execute(
+        """SELECT orders.id, orders.status, title, date(orders.created_at, 'localtime') AS at
+           FROM orders JOIN submissions ON submissions.id = orders.submission_id
+           WHERE buyer_id = ? ORDER BY orders.id DESC""",
+        (g.user["id"],),
+    ).fetchall()
+    return render_template("orders/list.html", orders=rows, order_statuses=ORDER_STATUSES)
+
+
+@app.route("/orders/<int:order_id>")
+def order_page(order_id):
+    if not g.user:
+        return redirect(url_for("login"))
+    order = find_order(order_id)
+    total = order["price"] + (order["delivery"] or 0)
+    upi_link = qr = None
+    if order["status"] == "payment":
+        upi_link = "upi://pay?" + urlencode(
+            {"pa": UPI_ID, "pn": OWNER_NAME or "Vellora", "am": f"{total}.00", "cu": "INR", "tn": f"Vellora order {order_id}"},
+            safe="@", quote_via=quote,
+        )
+        qr = segno.make(upi_link, error="m", micro=False).svg_inline(scale=5, border=4, dark="#000", light="#fff")
+    return render_template(
+        "orders/order.html", order=order, total=total, upi_link=upi_link, qr=qr, upi_id=UPI_ID,
+        order_statuses=ORDER_STATUSES, report_days=REPORT_DAYS, contact=CONTACT_EMAIL,
+    )
+
+
+@app.post("/orders/<int:order_id>/reference")
+def send_reference(order_id):
+    """The buyer says they have paid. An admin still checks it against the bank."""
+    find_order(order_id)
+    page = redirect(url_for("order_page", order_id=order_id))
+    reference = re.sub(r"\s", "", request.form.get("reference", ""))
+    if not re.fullmatch(r"[0-9]{12}", reference):
+        flash("Enter the 12-digit UPI reference number.", "error")
+        return page
+    db = get_db()
+    if db.execute("SELECT 1 FROM orders WHERE reference = ? AND id != ?", (reference, order_id)).fetchone():
+        flash("That reference number belongs to another order. Please check it.", "error")
+        return page
+    with db:
+        db.execute(
+            """UPDATE orders SET status = 'checking', reference = ?, payment_problem = 0
+               WHERE id = ? AND status = 'payment'""",
+            (reference, order_id),
+        )
+    return page
+
+
+@app.post("/orders/<int:order_id>/cancel")
+def cancel_order(order_id):
+    """Buyers can cancel until they say they have paid. Later, an admin does it."""
+    order = find_order(order_id)
+    with get_db() as db:
+        if db.execute(
+            """UPDATE orders SET status = 'cancelled'
+               WHERE id = ? AND status IN ('quote', 'payment') AND payment_problem = 0""",
+            (order_id,),
+        ).rowcount:
+            db.execute("UPDATE submissions SET status = 'available' WHERE id = ?", (order["submission_id"],))
+    return redirect(url_for("order_page", order_id=order_id))
+
+
+@app.post("/admin/orders/<int:order_id>")
+def update_order(order_id):
+    if not g.user or not g.user["is_admin"]:
+        abort(404)
+    action = request.form.get("action")
+    if action not in ORDER_ACTIONS:
+        abort(400)
+    page = redirect(url_for("admin", _anchor="orders"))
+    _, before, after, artwork = ORDER_ACTIONS[action]
+    db = get_db()
+    order = db.execute("SELECT * FROM orders WHERE id = ?", (order_id,)).fetchone() or abort(404)
+    delivery = order["delivery"]
+    if action == "quote":
+        delivery = request.form.get("delivery", "").strip()
+        if not re.fullmatch(r"[0-9]{1,6}", delivery):
+            flash("Enter the courier charge in whole rupees, such as 350.", "error")
+            return page
+    if action == "cancel" and order["status"] == "picked_up":
+        artwork = "review"  # it is away from the artist, so check it before offering it again
+    with db:
+        # The old status is checked again here, in case the buyer changed it meanwhile
+        changed = order["status"] in before and db.execute(
+            "UPDATE orders SET status = ?, delivery = ?, payment_problem = ? WHERE id = ? AND status = ?",
+            (after, delivery, action == "not_found", order_id, order["status"]),
+        ).rowcount
+        if changed and artwork:
+            db.execute("UPDATE submissions SET status = ? WHERE id = ?", (artwork, order["submission_id"]))
+    if not changed:
+        flash(f"Order {order_id} had already changed, so nothing was updated.", "error")
+    return page
+
+
 INTEREST_LIMITS = {"name": 80, "email": 254, "phone": 30, "message": 1000}
 
 
@@ -673,7 +934,7 @@ def show_interest(submission_id):
         abort(404)
     profile = redirect(url_for("public_profile", user_id=item["user_id"]))
     if item["status"] != "available":
-        flash(f"Sorry, “{item['title']}” has been sold.", "error")
+        flash(f"Sorry, “{item['title']}” is no longer available.", "error")
         return profile
     if g.user and g.user["id"] == item["user_id"]:
         flash("This is your own artwork.", "error")
@@ -697,9 +958,7 @@ def show_interest(submission_id):
         errors["name"] = "Enter your name."
     if not valid_email(form["email"]):
         errors["email"] = "Enter a valid email address, such as name@example.com."
-    if form["phone"] and "phone" not in errors and not (
-        re.fullmatch(r"[0-9+() .-]+", form["phone"]) and len(re.sub(r"[^0-9]", "", form["phone"])) >= 7
-    ):
+    if form["phone"] and "phone" not in errors and not valid_phone(form["phone"]):
         errors["phone"] = "Enter a phone number, such as +91 98765 43210."
     if errors:
         return render_template("interest.html", item=item, form=form, errors=errors), 400
@@ -871,7 +1130,7 @@ def policy_page(slug):
     return render_template(
         f"policies/{slug}.html", slug=slug, updated=POLICIES_UPDATED, contact=CONTACT_EMAIL, owner=OWNER_NAME,
         commission=COMMISSION_PERCENT, review_days=REVIEW_DAYS, payout=PAYOUT_METHOD,
-        session_days=app.permanent_session_lifetime.days,
+        report_days=REPORT_DAYS, session_days=app.permanent_session_lifetime.days,
     )
 
 

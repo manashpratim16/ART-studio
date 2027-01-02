@@ -1,0 +1,11 @@
+{# Pieces shared by the order pages #}
+{% macro artwork_summary(item, artist) %}
+      <div class="interest-artwork">
+        {% if item.image %}<img src="{{ url_for('artwork_photo', submission_id=item.submission_id or item.id) }}" alt="{{ item.title }}, {{ item.medium|lower }}">{% endif %}
+        <div>
+          <p><strong>{{ item.title }}</strong> by {{ artist }}</p>
+          <p>{{ item.medium }}, {{ item.dimensions }}</p>
+          <p>₹{{ "{:,}".format(item.price) }}</p>
+        </div>
+      </div>
+{% endmacro %}

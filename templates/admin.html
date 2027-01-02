@@ -3,6 +3,34 @@
 {% block content %}
     <section id="admin">
       <h1>Admin</h1>
+      {% for message in get_flashed_messages() %}<p class="admin-message" role="alert">{{ message }}</p>{% endfor %}
+
+      <h2 id="orders">Orders ({{ orders|length }})</h2>
+      <p>Check each payment in your bank or UPI app before you press “Payment received”. Pay the artist when the courier picks up the artwork.</p>
+      {% if orders %}
+      <div class="table-scroll" tabindex="0" role="region" aria-label="Orders">
+        <table>
+          <thead><tr><th>Order</th><th>Status</th><th>Next step</th><th>Artwork</th><th>Price</th><th>Courier</th><th>Buyer pays</th><th>UPI reference</th><th>Pay artist</th><th>Artist</th><th>Buyer</th><th>Deliver to</th><th>Placed</th></tr></thead>
+          <tbody>
+            {% for order in orders %}
+            <tr><td>{{ order.id }}</td><td>{{ order_statuses[order.status] }}</td><td>
+              {% for action, (label, before, after, artwork) in order_actions.items() if order.status in before %}
+              <form class="admin-status" method="post" action="{{ url_for('update_order', order_id=order.id) }}"{% if action != "quote" %} onsubmit="return confirm('Order {{ order.id }}: {{ label }}?')"{% endif %}>
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="action" value="{{ action }}">
+                {% if action == "quote" %}<input class="admin-delivery" name="delivery" type="text" inputmode="numeric" maxlength="6" placeholder="Courier ₹" aria-label="Courier charge in rupees for order {{ order.id }}" required>{% endif %}
+                <button type="submit">{{ label }}</button>
+              </form>
+              {% else %}None{% endfor %}
+            </td><td>{{ order.title }}</td><td>₹{{ "{:,}".format(order.price) }}</td><td>{% if order.delivery is none %}Not set{% else %}₹{{ "{:,}".format(order.delivery) }}{% endif %}</td><td>₹{{ "{:,}".format(order.price + (order.delivery or 0)) }}</td><td>{{ order.reference or "None" }}</td><td>₹{{ "{:,}".format(order.price - order.price * commission // 100) }}</td><td>{{ order.artist_name }}<br>{{ order.artist_email }}</td><td>{{ order.name }}<br>{{ order.buyer_email }}<br>{{ order.phone }}</td><td class="admin-description">{{ order.address }}
+{{ order.pincode }}</td><td>{{ order.at }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p>No orders yet.</p>
+      {% endif %}
 
       <h2>Users ({{ users|length }})</h2>
       <div class="table-scroll" tabindex="0" role="region" aria-label="Users">
@@ -41,6 +69,7 @@
           <tbody>
             {% for item in submissions %}
             <tr><td>{% if item.image %}<a href="{{ url_for('artwork_photo', submission_id=item.id) }}"><img class="admin-photo" src="{{ url_for('artwork_photo', submission_id=item.id) }}" alt="{{ item.title }}" loading="lazy"></a>{% else %}None{% endif %}</td><td>
+              {% if item.id in open_orders %}{{ statuses[item.status] }}, <a href="#orders">order {{ open_orders[item.id] }}</a>{% else %}
               <form class="admin-status" method="post" action="{{ url_for('set_status', submission_id=item.id) }}">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <select name="status" aria-label="Status of {{ item.title }}">
@@ -48,6 +77,7 @@
                 </select>
                 <button type="submit">Save</button>
               </form>
+              {% endif %}
             </td><td>{{ item.at }}</td><td>{{ item.artist_name }}</td><td>{{ item.email }}</td><td>{{ item.portfolio or "None" }}</td><td>{{ item.title }}</td><td>{{ item.medium }}</td><td>{{ item.dimensions }}</td><td>{{ item.year or "" }}</td><td>₹{{ "{:,}".format(item.price) }}</td><td class="admin-description">{{ item.description or "" }}</td></tr>
             {% endfor %}
           </tbody>

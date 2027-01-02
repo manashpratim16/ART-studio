@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% from "_components.html" import button %}
+{% block title %}My orders | Vellora{% endblock %}
+{% block body_class %}paper{% endblock %}
+{% block content %}
+    <div class="sell-page edit-profile">
+      <h1>My orders</h1>
+      {% for order in orders %}
+      <section class="sell-card order-row">
+        <div>
+          <h2><a href="{{ url_for('order_page', order_id=order.id) }}">{{ order.title }}</a></h2>
+          <p>Order {{ order.id }}, {{ order.at }}</p>
+        </div>
+        <span class="badge">{{ order_statuses[order.status] }}</span>
+      </section>
+      {% else %}
+      <p>You haven’t ordered anything yet.</p>
+      {{ button("Explore Frames", url_for("home") ~ "#frames") }}
+      {% endfor %}
+    </div>
+{% endblock %}
