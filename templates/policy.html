@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{# The layout shared by the pages in templates/policies. Each one fills in intro and policy. #}
+{% block title %}{{ policies[slug] }} | Vellora{% endblock %}
+{% block body_class %}paper{% endblock %}
+{% macro policy_link(to, text) %}<a href="{{ url_for('policy_page', slug=to) }}">{{ text }}</a>{% endmacro %}
+{% block content %}
+    <div class="policy wrap">
+      <nav class="policy-nav" aria-label="Policies">
+        {% for name, label in policies.items() %}
+        <a href="{{ url_for('policy_page', slug=name) }}"{% if name == slug %} aria-current="page"{% endif %}>{{ label }}</a>
+        {% endfor %}
+      </nav>
+      <article class="policy-text">
+        <h1>{{ policies[slug] }}</h1>
+        <p class="policy-date">Last updated {{ updated }}</p>
+        <p class="policy-intro">{% block intro %}{% endblock %}</p>
+        {% block policy %}{% endblock %}
+        <h2>Contact</h2>
+        <p>Vellora is owned and run by {{ owner }}.</p>
+        {% if contact %}
+        <p>Questions or requests about this page? Write to <a href="mailto:{{ contact }}">{{ contact }}</a>.</p>
+        {% else %}
+        <p>We’re setting up a contact address for questions and requests. It will be published here.</p>
+        {% endif %}
+      </article>
+    </div>
+{% endblock %}

@@ -35,6 +35,18 @@ REVIEW_DAYS = 3
 PAYOUT_METHOD = "UPI"
 MAX_PHOTO_PIXELS = 60_000_000  # a small file can still unpack into a huge picture
 
+# The policy pages, in footer order. Each has a template of the same name in templates/policies.
+POLICIES = {
+    "privacy": "Privacy Policy",
+    "terms": "Terms & Conditions",
+    "selling": "Selling Policy",
+    "cookies": "Cookie Policy",
+    "copyright": "Copyright Policy",
+}
+POLICIES_UPDATED = "2 January 2027"  # change this when the text of a policy changes
+OWNER_NAME = "Manash Pratim Kashyap"  # the owner and contact email are shown on the policy pages
+CONTACT_EMAIL = "manashpratim140524@gmail.com"
+
 app = Flask(__name__)
 instance = Path(app.instance_path)
 instance.mkdir(exist_ok=True)
@@ -155,6 +167,17 @@ def init_db():
                              ("image_width", "INTEGER"), ("image_height", "INTEGER")):
             if column not in columns:
                 db.execute(f"ALTER TABLE submissions ADD COLUMN {column} {kind}")
+        db.execute(  # buyers who pressed "I'm interested"
+            """CREATE TABLE IF NOT EXISTS interests (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                submission_id INTEGER NOT NULL REFERENCES submissions (id),
+                name TEXT NOT NULL,
+                email TEXT NOT NULL,
+                phone TEXT NOT NULL,
+                message TEXT NOT NULL,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )"""
+        )
         columns = [row["name"] for row in db.execute("PRAGMA table_info(users)")]
         for column in ("bio", "location", "instagram", "website", "photo"):
             if column not in columns:
@@ -535,8 +558,15 @@ def admin():
     submissions = db.execute(
         "SELECT *, datetime(created_at, 'localtime') AS at FROM submissions ORDER BY id DESC"
     ).fetchall()
+    interests = db.execute(
+        """SELECT interests.*, datetime(interests.created_at, 'localtime') AS at,
+                  title, price, status, user_id, artist_name
+           FROM interests JOIN submissions ON submissions.id = interests.submission_id
+           ORDER BY interests.id DESC"""
+    ).fetchall()
     return render_template(
-        "admin.html", users=users, logins=logins, submissions=submissions, statuses=STATUSES
+        "admin.html", users=users, logins=logins, submissions=submissions, statuses=STATUSES,
+        interests=interests,
     )
 
 
@@ -624,6 +654,64 @@ def artwork_photo(submission_id):
     if item["status"] not in PUBLIC_STATUSES and not allowed:
         abort(404)
     return send_photo(item["image"])
+
+
+INTEREST_LIMITS = {"name": 80, "email": 254, "phone": 30, "message": 1000}
+
+
+@app.route("/artworks/<int:submission_id>/interest", methods=["GET", "POST"])
+def show_interest(submission_id):
+    """Let a buyer, logged in or not, ask about an available artwork."""
+    db = get_db()
+    item = db.execute(
+        """SELECT submissions.*, users.name AS artist
+           FROM submissions JOIN users ON users.id = submissions.user_id
+           WHERE submissions.id = ?""",
+        (submission_id,),
+    ).fetchone()
+    if not item or item["status"] not in PUBLIC_STATUSES:
+        abort(404)
+    profile = redirect(url_for("public_profile", user_id=item["user_id"]))
+    if item["status"] != "available":
+        flash(f"Sorry, “{item['title']}” has been sold.", "error")
+        return profile
+    if g.user and g.user["id"] == item["user_id"]:
+        flash("This is your own artwork.", "error")
+        return profile
+
+    if request.method == "GET":
+        form = dict.fromkeys(INTEREST_LIMITS, "")
+        if g.user:
+            form.update(db.execute(
+                "SELECT name, email FROM users WHERE id = ?", (g.user["id"],)
+            ).fetchone())
+        return render_template("interest.html", item=item, form=form, errors={})
+
+    form = {field: request.form.get(field, "").strip() for field in INTEREST_LIMITS}
+    form["message"] = form["message"].replace("\r\n", "\n")
+    errors = {
+        field: f"Use {limit} characters or fewer."
+        for field, limit in INTEREST_LIMITS.items() if len(form[field]) > limit
+    }
+    if not form["name"]:
+        errors["name"] = "Enter your name."
+    if not valid_email(form["email"]):
+        errors["email"] = "Enter a valid email address, such as name@example.com."
+    if form["phone"] and "phone" not in errors and not (
+        re.fullmatch(r"[0-9+() .-]+", form["phone"]) and len(re.sub(r"[^0-9]", "", form["phone"])) >= 7
+    ):
+        errors["phone"] = "Enter a phone number, such as +91 98765 43210."
+    if errors:
+        return render_template("interest.html", item=item, form=form, errors=errors), 400
+
+    with db:
+        db.execute(
+            """INSERT INTO interests (submission_id, name, email, phone, message)
+               VALUES (:submission_id, :name, :email, :phone, :message)""",
+            {**form, "submission_id": submission_id},
+        )
+    flash(f"Thank you. We’ve received your request about “{item['title']}” and will contact you.", "success")
+    return profile
 
 
 def send_photo(name):
@@ -769,6 +857,22 @@ def artist_page(slug):
                 next=ARTISTS[(i + 1) % len(ARTISTS)],
             )
     abort(404)
+
+
+@app.context_processor
+def footer_links():
+    return {"policies": POLICIES}
+
+
+@app.route("/policies/<slug>")
+def policy_page(slug):
+    if slug not in POLICIES:
+        abort(404)
+    return render_template(
+        f"policies/{slug}.html", slug=slug, updated=POLICIES_UPDATED, contact=CONTACT_EMAIL, owner=OWNER_NAME,
+        commission=COMMISSION_PERCENT, review_days=REVIEW_DAYS, payout=PAYOUT_METHOD,
+        session_days=app.permanent_session_lifetime.days,
+    )
 
 
 if __name__ == "__main__":

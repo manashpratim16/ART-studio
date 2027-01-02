@@ -56,5 +56,21 @@
       {% else %}
       <p>No artwork submitted yet.</p>
       {% endif %}
+
+      <h2 id="interests">Buyer requests ({{ interests|length }})</h2>
+      {% if interests %}
+      <div class="table-scroll" tabindex="0" role="region" aria-label="Buyer requests">
+        <table>
+          <thead><tr><th>When</th><th>Artwork</th><th>Price</th><th>Status</th><th>Artist</th><th>Buyer</th><th>Email</th><th>Phone</th><th>Message</th></tr></thead>
+          <tbody>
+            {% for item in interests %}
+            <tr><td>{{ item.at }}</td><td>{{ item.title }}</td><td>₹{{ "{:,}".format(item.price) }}</td><td>{{ statuses[item.status] }}</td><td>{{ item.artist_name }}</td><td>{{ item.name }}</td><td>{{ item.email }}</td><td>{{ item.phone or "None" }}</td><td class="admin-description">{{ item.message or "None" }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p>No requests yet. They appear here when someone presses “I’m interested” on an artwork.</p>
+      {% endif %}
     </section>
 {% endblock %}

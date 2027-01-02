@@ -2185,6 +2185,31 @@ a:hover > .art-picture img {
   background: var(--brown);
 }
 
+.interest-button {
+  margin-top: 0.75rem;
+}
+
+/* The artwork a buyer is asking about, above the form */
+.interest-artwork {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.5rem;
+  margin-bottom: 1.75rem;
+}
+
+.interest-artwork img {
+  width: auto;
+  max-width: 100%;
+  height: 9rem;
+  object-fit: contain;
+}
+
+.interest-artwork p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
 .gallery-feature {
   min-height: 44px;
   padding: 0;
@@ -2406,6 +2431,10 @@ a:hover > .art-picture img {
 .edit-profile .sell-card {
   font-family: var(--sans);
   border-radius: 2px;
+}
+
+.edit-profile .sell-hint a {
+  color: inherit;
 }
 
 .edit-profile [type="file"] {
@@ -2887,7 +2916,142 @@ body:has(.auth) #footer-wordmark {
   display: none;
 }
 
-#footer-text {
+#footer-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem 2rem;
   max-width: calc(1440px - 2 * var(--gutter));
   margin: 0 auto;
+}
+
+#footer-text {
+  margin: 0;
+}
+
+#footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.5rem;
+}
+
+#footer-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--soft);
+  text-decoration: none;
+}
+
+#footer-links a:hover {
+  color: var(--text);
+  text-decoration: underline;
+  text-decoration-color: var(--mark);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.45em;
+}
+
+/* Policy pages */
+.policy {
+  display: grid;
+  gap: 2.5rem clamp(2rem, 6vw, 6rem);
+  padding-top: clamp(2rem, 5vw, 4rem);
+  padding-bottom: clamp(4rem, 8vw, 7rem);
+}
+
+.policy-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-self: start;
+  gap: 0 1.5rem;
+}
+
+.policy-nav a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--soft);
+  text-decoration: none;
+}
+
+.policy-nav a:hover,
+.policy-nav [aria-current] {
+  color: var(--text);
+  text-decoration: underline;
+  text-decoration-color: var(--mark);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.45em;
+}
+
+.policy-nav [aria-current] {
+  font-weight: 700;
+}
+
+.policy-text {
+  min-width: 0;
+  max-width: 42rem;
+}
+
+.policy-text h1 {
+  margin-bottom: 1.25rem;
+  font-size: clamp(2.75rem, 7vw, 5rem);
+  line-height: 1;
+}
+
+.policy-text h2 {
+  margin: 2.75rem 0 0.9rem;
+  font-size: 1.6rem;
+  line-height: 1.1;
+}
+
+.policy-date {
+  color: var(--soft);
+}
+
+.policy-intro {
+  font-size: 1.25rem;
+}
+
+.policy-text a {
+  color: inherit;
+  text-decoration-color: var(--mark);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.2em;
+}
+
+.policy-text ul {
+  margin: 0 0 1rem;
+  padding-left: 1.25rem;
+}
+
+.policy-text li {
+  margin-bottom: 0.5rem;
+}
+
+.policy-text dl {
+  margin: 0;
+}
+
+.policy-text dl div {
+  padding: 1rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.policy-text dt {
+  font-weight: 700;
+}
+
+.policy-text dd {
+  margin: 0.25rem 0 0;
+}
+
+@media (min-width: 900px) {
+  .policy {
+    grid-template-columns: 12rem minmax(0, 1fr);
+  }
+
+  .policy-nav {
+    flex-direction: column;
+  }
 }

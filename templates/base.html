@@ -59,7 +59,14 @@
 
   <footer id="site-footer">
     <div id="footer-wordmark">{% include "_wordmark.html" %}</div>
-    <p id="footer-text">&copy; Vellora</p>
+    <div id="footer-row">
+      <p id="footer-text">&copy; Vellora</p>
+      <nav id="footer-links" aria-label="Policies">
+        {% for name, label in policies.items() %}
+        <a href="{{ url_for('policy_page', slug=name) }}">{{ label }}</a>
+        {% endfor %}
+      </nav>
+    </div>
   </footer>
 
   <script>
