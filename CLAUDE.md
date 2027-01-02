@@ -26,6 +26,8 @@ There are no tests, linter or build step.
 - `submissions.status` is `review`, `available` or `sold`, set on `/admin`. Only the last two are public. `/account` and `/profile/<id>` share `profile_page()`; a profile is public only once it has a public artwork, and visitors must never see emails or artworks under review.
 - `users.featured_id` is the artwork at the top of a profile, chosen with the Feature button on `/account`. `profile_page()` ignores it unless that artwork is public. It never loads the email; that is shown only on `/account/edit`.
 - Uploaded photos are re-encoded and saved in `instance/uploads/`. The rules in `sell_errors()` are repeated in `static/sell.js`, so change both together.
+- `interests` holds buyers' "I'm interested" requests, sent from `/artworks/<id>/interest` without needing an account and listed on `/admin`. Only available artworks accept them, and nobody is emailed.
+- `POLICIES` lists the policy pages linked in the footer; each is `templates/policies/<slug>.html`, extending `policy.html`. They describe what the app stores and shows, so update them (and `POLICIES_UPDATED`) when that changes.
 - `CSRFProtect` covers the whole app, so every POST form must include `csrf_token()`.
 
 ## Artist content

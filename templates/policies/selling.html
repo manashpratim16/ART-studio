@@ -1,0 +1,26 @@
+{% extends "policy.html" %}
+{% block intro %}How selling your art through Vellora works, from your first photo to your payout.{% endblock %}
+{% block policy %}
+        <h2>What you can submit</h2>
+        <ul>
+          <li>Art you created yourself and have the right to sell.</li>
+          <li>A clear, honest photo of the actual piece.</li>
+          <li>A correct title, medium, size, year and description.</li>
+        </ul>
+
+        <h2>Review</h2>
+        <p>We look at every artwork before it’s shown, and reply within {{ review_days }} days. We may decline a piece. Until it’s approved, only you and our admins can see it.</p>
+
+        <h2>Price and commission</h2>
+        <p>You set the price, in Indian rupees. Submitting is free. When your artwork sells, we keep a {{ commission }}% commission and the rest is yours.</p>
+        <p>For example, if a piece sells for ₹10,000, our commission is ₹{{ "{:,}".format(100 * commission) }} and you receive ₹{{ "{:,}".format(10000 - 100 * commission) }}.</p>
+
+        <h2>Payouts</h2>
+        <p>We pay you by {{ payout }} after the sale. Any tax due on your earnings is yours to pay.</p>
+
+        <h2>While your art is listed</h2>
+        <p>Keep the piece available and in the condition shown. If it’s sold elsewhere or damaged, or you want to change or withdraw it, tell us as soon as you can.</p>
+
+        <h2>Problems with a sale</h2>
+        <p>If an artwork isn’t as described, or someone else has rights to it, we may remove the listing and cancel the sale.</p>
+{% endblock %}

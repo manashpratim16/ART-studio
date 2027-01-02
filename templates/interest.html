@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% from "_components.html" import button %}
+{% block title %}I’m interested in {{ item.title }} | Vellora{% endblock %}
+{% block body_class %}paper{% endblock %}
+{% macro row(name, label, hint="") %}
+        <div class="sell-field">
+          <label for="interest-{{ name }}">{{ label }}</label>
+          {% if hint %}<p class="sell-hint" id="interest-{{ name }}-hint">{{ hint }}</p>{% endif %}
+          {{ caller() }}
+          {% if errors[name] %}<p class="sell-error" id="interest-{{ name }}-error">{{ errors[name] }}</p>{% endif %}
+        </div>
+{% endmacro %}
+{% macro about(name, hint=false) %}aria-describedby="{% if hint %}interest-{{ name }}-hint {% endif %}interest-{{ name }}-error"{% if errors[name] %} aria-invalid="true"{% endif %}{% endmacro %}
+{% block content %}
+    <div class="sell-page edit-profile">
+      <h1>I’m interested</h1>
+      <div class="interest-artwork">
+        {% if item.image %}<img src="{{ url_for('artwork_photo', submission_id=item.id) }}" alt="{{ item.title }}, {{ item.medium|lower }}">{% endif %}
+        <div>
+          <p><strong>{{ item.title }}</strong> by {{ item.artist }}</p>
+          <p>{{ item.medium }}, {{ item.dimensions }}</p>
+          <p>₹{{ "{:,}".format(item.price) }}</p>
+        </div>
+      </div>
+      {% if errors %}<p class="sell-notice sell-notice-error" role="alert">Your request wasn’t sent. Please check the fields marked below.</p>{% endif %}
+      <form class="sell-card" method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {% call row("name", "Name") %}<input id="interest-name" name="name" type="text" autocomplete="name" maxlength="80" value="{{ form.name }}" required {{ about("name") }}>{% endcall %}
+        {% call row("email", "Email") %}<input id="interest-email" name="email" type="email" autocomplete="email" maxlength="254" value="{{ form.email }}" required {{ about("email") }}>{% endcall %}
+        {% call row("phone", "Phone (optional)") %}<input id="interest-phone" name="phone" type="tel" autocomplete="tel" maxlength="30" value="{{ form.phone }}" {{ about("phone") }}>{% endcall %}
+        {% call row("message", "Message (optional)", "Ask a question, or tell us where the artwork would be delivered.") %}<textarea id="interest-message" name="message" rows="4" maxlength="1000" {{ about("message", true) }}>{{ form.message }}</textarea>{% endcall %}
+        <p class="sell-hint">This isn’t an order, and there’s nothing to pay now. Only Vellora’s admins see your details. Read our <a href="{{ url_for('policy_page', slug='privacy') }}">Privacy Policy</a>.</p>
+        <div class="btn-row">
+          <button class="btn" type="submit">Send request</button>
+          {{ button("Cancel", url_for("public_profile", user_id=item.user_id), outline=true) }}
+        </div>
+      </form>
+    </div>
+{% endblock %}

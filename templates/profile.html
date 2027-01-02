@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_components.html" import avatar, button %}
+{% from "_components.html" import avatar, button, interest_button %}
 {% block title %}{{ person.name }} | Vellora{% endblock %}
 {% block body_class %}paper{% endblock %}
 
@@ -34,6 +34,7 @@
               <span>{{ price(item) }}</span>
               {% if item.status != "available" %}<span class="badge badge-{{ item.status }}">{{ statuses[item.status] }}</span>{% endif %}
             </p>
+            {{ interest_button(item) }}
             {% if owner and item.image and item.status in public_statuses %}
             {% set chosen = featured and featured.id == item.id %}
             <form method="post" action="{{ url_for('set_featured') }}">

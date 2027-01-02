@@ -15,6 +15,13 @@
 </header>
 {% endmacro %}
 
+{# For buyers, so it is left out on artworks that are sold or the visitor's own #}
+{% macro interest_button(item) %}
+{% if item.status == "available" and not (g.user and g.user.id == item.user_id) %}
+<div class="interest-button"><a class="btn btn-outline" href="{{ url_for('show_interest', submission_id=item.id) }}">I’m interested<span class="visually-hidden"> in {{ item.title }}</span></a></div>
+{% endif %}
+{% endmacro %}
+
 {# href is where the card leads. With a number, the picture sits in a fixed frame. #}
 {% macro artwork_card(item, href, statuses, number="", by="") %}
 <article class="art-card{% if number %} art-card-numbered{% endif %}">
@@ -31,5 +38,6 @@
   </a>
   {% if by %}<p>by {{ by }}</p>{% else %}<p>{{ item.medium }}, {{ item.dimensions }}{% if item.year %}, {{ item.year }}{% endif %}</p>{% endif %}
   <p class="art-facts"><span>₹{{ "{:,}".format(item.price) }}</span> <span class="art-status art-status-{{ item.status }}">{{ statuses[item.status] }}</span></p>
+  {{ interest_button(item) }}
 </article>
 {% endmacro %}

@@ -1,0 +1,24 @@
+{% extends "policy.html" %}
+{% block intro %}Vellora uses one cookie, and only to make the site work.{% endblock %}
+{% block policy %}
+        <h2>What we store on your device</h2>
+        <dl>
+          <div>
+            <dt>Session cookie</dt>
+            <dd>Keeps you logged in and protects the forms you send. It lasts up to {{ session_days }} days after your last visit while you’re logged in, and is cleared of your login when you log out.</dd>
+          </div>
+          <div>
+            <dt>Artwork draft</dt>
+            <dd>The text you type on the Sell Your Art page is saved in your browser, so you don’t lose it. It isn’t a cookie, and photos aren’t saved. It’s removed when you submit the form or choose “Clear draft”.</dd>
+          </div>
+        </dl>
+
+        <h2>What we don’t use</h2>
+        <p>We have no advertising, analytics or tracking cookies. Our fonts come from our own site, so reading a page doesn’t contact a font service.</p>
+
+        <h2>Google login</h2>
+        <p>If you choose “Continue with Google”, you visit Google’s site, which sets its own cookies.</p>
+
+        <h2>Your choices</h2>
+        <p>You can delete or block cookies and saved site data in your browser’s settings. You can still browse without them, but you won’t be able to log in or send forms.</p>
+{% endblock %}
